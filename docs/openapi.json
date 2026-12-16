@@ -6144,6 +6144,9 @@
           "speed_limit": {
             "type": "integer"
           },
+          "speed_override": {
+            "type": "integer"
+          },
           "status": {
             "type": "string"
           },

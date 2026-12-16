@@ -23,6 +23,7 @@ import {
   setUserEnabled,
   setUserMailing,
   setUserLimits,
+  setPersonalSpeed,
   setUserPlan,
   setUserGroups,
   listGroups,
@@ -361,12 +362,30 @@ export function UserDetail({
   const chart = series.map((p) => ({ day: p.day.slice(5), up: p.up, down: p.down }))
   const fail = (e: unknown) => notifyError(errMessage(e))
 
-  // A cap set through the API may not be one of the presets; keep it in the list so
-  // the select shows what the user actually has instead of falling back to the first
-  // option (which would read as "unlimited").
-  const speedData = speedLimitOptions().some((o) => o.value === dSpeedLimit)
-    ? speedLimitOptions()
-    : [...speedLimitOptions(), { value: dSpeedLimit, label: fmtSpeed(Number(dSpeedLimit)) }]
+  const speedChanged = Number(dSpeedLimit) !== (user?.speed_override ?? 0)
+  const groupCap = groupSpeedCap(user?.groups)
+  const planSpeed = plans.find((plan) => String(plan.id) === dPlan)?.speed_limit
+  const autoSpeed = groupCap?.kbps ?? planSpeed ?? 0
+  const speedData = speedLimitOptions().map((option) =>
+    option.value === '0'
+      ? { ...option, label: t('userDetail.speedAuto', { speed: fmtSpeed(autoSpeed) }) }
+      : option,
+  )
+
+  const used = user ? user.used_up + user.used_down : 0
+  const limit = user?.data_limit ?? 0
+  const percent = limit > 0 ? Math.floor((used / limit) * 1000) / 10 : 0
+
+  async function resetTraffic() {
+    if (!user || !canManage) return
+    const ok = await confirm({
+      title: t('userDetail.resetTrafficTitle'),
+      body: t('userDetail.resetTrafficBody', { name: user.name }),
+      confirmLabel: t('usersPanel.reset'),
+      danger: true,
+    })
+    if (ok) resetUserTraffic(user.id).then(onChanged).catch(fail)
+  }
 
   const quotaData = user
     ? quotaOptions().some((o) => o.value === dLimitGb)
@@ -385,21 +404,11 @@ export function UserDetail({
     setDLimitGb(user && user.data_limit ? String(user.data_limit / (1024 * 1024 * 1024)) : '0')
     setDDeviceLimit(String(user?.device_limit ?? 0))
     setDHWIDLimit(String(user?.hwid_limit ?? 0))
-    setDSpeedLimit(String(user?.speed_limit ?? 0))
+    setDSpeedLimit(String(user?.speed_override ?? 0))
     setDReset(user?.reset_period || 'none')
   }
 
   const planManaged = billingOn && dPlan !== '0'
-  // A group that sets a speed cap overrides the one below, whatever the tariff says —
-  // unless a blocklist throttle is stricter, which nothing loosens.
-  const groupCapRaw = groupSpeedCap(user?.groups)
-  const throttledBelow =
-    !!user &&
-    user.abuse_action === 'throttle' &&
-    user.speed_limit > 0 &&
-    !!groupCapRaw &&
-    user.speed_limit < groupCapRaw.kbps
-  const groupCap = throttledBelow ? null : groupCapRaw
   // Whether the account is waiting for its first connection right now, and what the
   // draft says its term should be.
   const heldNow = !!user && user.expire_at === 0 && (user.hold_seconds ?? 0) > 0
@@ -415,13 +424,12 @@ export function UserDetail({
 
   const limitsDirty =
     user != null &&
-    (dPlan !== String(user.plan_id || 0) ||
+    (speedChanged || dPlan !== String(user.plan_id || 0) ||
       (!planManaged &&
         (termDirty ||
           gbToBytes(Number(dLimitGb)) !== user.data_limit ||
           Number(dDeviceLimit) !== (user.device_limit ?? 0) ||
           Number(dHWIDLimit) !== (user.hwid_limit ?? 0) ||
-          Number(dSpeedLimit) !== (user.speed_limit ?? 0) ||
           dReset !== (user.reset_period || 'none'))))
 
   // Order matters: applying a tariff overwrites the quota, the device cap and the
@@ -433,6 +441,7 @@ export function UserDetail({
     try {
       const planChanged = dPlan !== String(user.plan_id || 0)
       if (planChanged) await setUserPlan(user.id, Number(dPlan))
+      if (dPlan !== '0' && speedChanged) await setPersonalSpeed(user.id, Number(dSpeedLimit))
       if (dPlan === '0') {
         // The term only when it was edited: an untouched one is left to the server,
         // which may know better by now. A hold goes with no date, a date with no hold.
@@ -441,8 +450,7 @@ export function UserDetail({
           device_limit: Number(dDeviceLimit),
           // Only when changed: the server reads a speed it is sent as the operator
           // overruling a blocklist throttle, and a quota save is not that.
-          speed_limit:
-            Number(dSpeedLimit) !== (user.speed_limit ?? 0) ? Number(dSpeedLimit) : undefined,
+          speed_limit: speedChanged ? Number(dSpeedLimit) : undefined,
           // Also after a move off a tariff: that write reset it, and the form still
           // shows the number it had.
           hwid_limit:
@@ -664,15 +672,7 @@ export function UserDetail({
             </IconButton>
             <IconButton
               title={t('usersPanel.resetTraffic')}
-              onClick={async () => {
-                const ok = await confirm({
-                  title: t('userDetail.resetTrafficTitle'),
-                  body: t('userDetail.resetTrafficBody', { name: user.name }),
-                  confirmLabel: t('usersPanel.reset'),
-                  danger: true,
-                })
-                if (ok) resetUserTraffic(user.id).then(onChanged).catch(fail)
-              }}
+              onClick={resetTraffic}
             >
               <IconRestart />
             </IconButton>
@@ -769,7 +769,7 @@ export function UserDetail({
               />
             </StateRow>
             <StateRow label={t('usersPanel.colTraffic')}>
-              <Mono>{fmtQuota(user.used_up + user.used_down, user.data_limit)}</Mono>
+              <Mono>{fmtQuota(used, limit)}</Mono>
             </StateRow>
             <StateRow label={t('usersPanel.colExpires')}>
               <Mono>{fmtTerm(user.expire_at, user.hold_seconds)}</Mono>
@@ -1068,7 +1068,33 @@ export function UserDetail({
                   disabled={planManaged}
                 />
               }
-            />
+            >
+              {limit > 0 && (
+                <div className="flex flex-col gap-1.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 tabular-nums">
+                    <span>{t('userDetail.quotaUsed', { value: fmtQuota(used, limit) })}</span>
+                    <Mono>{percent}%</Mono>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-gray-200">
+                    <div
+                      className={used >= limit ? 'h-full bg-warning' : 'h-full bg-brand-600'}
+                      style={{ width: `${Math.min(percent, 100)}%` }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-x-2">
+                    <span className="text-ink-muted">
+                      {t('userDetail.quotaLeft', { value: fmtBytes(Math.max(0, limit - used)) })}
+                    </span>
+                    {canManage && (
+                      <Button variant="subtle" size="xs" onClick={resetTraffic}>
+                        <IconRestart size={14} />
+                        {t('usersPanel.resetTraffic')}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </SettingRow>
             <SettingRow
               label={t('userDetail.deviceLimit')}
               hint={t('userDetail.deviceLimitHint')}
@@ -1102,16 +1128,12 @@ export function UserDetail({
             <SettingRow
               label={t('userDetail.speedLimit')}
               hint={
-                groupCap ? (
-                  <span className="text-warning">
-                    {t('userDetail.groupSpeedInForce', {
+                groupCap && dSpeedLimit === '0'
+                  ? t('userDetail.groupSpeedInForce', {
                       name: groupCap.name,
                       speed: fmtSpeed(groupCap.kbps),
-                    })}
-                  </span>
-                ) : (
-                  t('userDetail.speedLimitHint')
-                )
+                    })
+                  : t('userDetail.speedLimitHint')
               }
               field={
                 <CustomizableSelect
@@ -1123,7 +1145,6 @@ export function UserDetail({
                     { factor: 1000, label: t('speed.unitMbit') },
                   ]}
                   onChange={setDSpeedLimit}
-                  disabled={planManaged}
                 />
               }
             />

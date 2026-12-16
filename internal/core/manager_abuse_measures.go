@@ -89,10 +89,12 @@ func (m *Manager) applyAbuseMeasure(set *model.Settings, userID int64, day strin
 		if u.AbuseAction != "" {
 			return // throttled already, or off — which is more
 		}
-		// The cap in force is a group's when one of the user's groups sets it.
+		// Match effectiveSpeedExpr before installing a throttle.
 		inForce := u.SpeedLimit
-		if g, err := m.store.GroupSpeedLimit(u.ID); err == nil && g > 0 {
-			inForce = g
+		if u.SpeedOverride == 0 && (u.PlanID > 0 || inForce == 0) {
+			if g, err := m.store.GroupSpeedLimit(u.ID); err == nil && g > 0 {
+				inForce = g
+			}
 		}
 		if inForce > 0 && inForce <= a.ThrottleKbps {
 			return // already slower than the throttle would make them

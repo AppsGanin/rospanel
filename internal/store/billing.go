@@ -25,7 +25,7 @@ const planSpeedSet = `speed_limit = CASE WHEN abuse_action = '` + model.AbuseAct
 func (s *Store) SetPlanUsersSpeedLimit(planID int64, kbps int) (int64, error) {
 	res, err := s.db.Exec(
 		`UPDATE users SET `+planSpeedSet+`
-		 WHERE plan_id = ? AND (CASE WHEN abuse_action = '`+model.AbuseActionThrottle+`' THEN abuse_prev_speed ELSE speed_limit END) != ?`,
+		 WHERE plan_id = ? AND speed_override = 0 AND (CASE WHEN abuse_action = '`+model.AbuseActionThrottle+`' THEN abuse_prev_speed ELSE speed_limit END) != ?`,
 		kbps, kbps, planID, kbps)
 	if err != nil {
 		return 0, err
@@ -475,9 +475,8 @@ func applyUserPlanOn(ex *sql.Tx, p UserPlanWrite) error {
 	if _, err := ex.Exec(`UPDATE users SET hold_seconds = 0 WHERE id = ?`, p.UserID); err != nil {
 		return err
 	}
-	// The speed cap is part of what the plan sells, so it is overwritten with the
-	// rest of the limits — a user moved to a slower tariff must actually get slower.
-	if _, err := ex.Exec(`UPDATE users SET `+planSpeedSet+` WHERE id = ?`, p.SpeedLimit, p.SpeedLimit, p.UserID); err != nil {
+	// Manual speed survives plan changes, renewals and downgrades.
+	if _, err := ex.Exec(`UPDATE users SET `+planSpeedSet+` WHERE id = ? AND speed_override = 0`, p.SpeedLimit, p.SpeedLimit, p.UserID); err != nil {
 		return err
 	}
 	if err := setResetPeriodOn(ex, p.UserID, p.ResetPeriod, p.ResetAnchor); err != nil {

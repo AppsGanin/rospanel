@@ -50,6 +50,30 @@ func TestGroupSpeedLimitEdits(t *testing.T) {
 	}
 }
 
+func TestManualSpeedBeforeGroup(t *testing.T) {
+	t.Parallel()
+	m, uid := measuresManager(t)
+	g, err := m.CreateGroup("fast", nil, 100000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.SetUserGroups(uid, []int64{g.ID}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ manual, want int }{{20000, 20000}, {120000, 120000}, {0, 100000}, {256, 256}} {
+		if err := m.store.SetUserSpeedLimit(uid, tc.manual); err != nil {
+			t.Fatal(err)
+		}
+		if got := m.SpeedLimits()[model.UserEmail(uid)]; got != tc.want {
+			t.Errorf("manual %d: nodes got %d, want %d", tc.manual, got, tc.want)
+		}
+	}
+	hit(m, uid, 4)
+	if u := userOf(t, m, uid); u.AbuseAction != "" || u.SpeedLimit != 256 {
+		t.Error("throttle replaced a stricter personal cap")
+	}
+}
+
 func TestSameTokens(t *testing.T) {
 	t.Parallel()
 	if !sameTokens([]string{"a", "b"}, []string{"b", "a"}) {

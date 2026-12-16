@@ -73,3 +73,27 @@ func TestPanelGroupSpeedLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestPanelSpeedOnlyPreservesPlanLimits(t *testing.T) {
+	t.Parallel()
+	rt, st := rolesTestRouter(t)
+	c := signIn(t, st, "owner", model.RoleOwner, false)
+	u, err := rt.mgr.CreateUser(t.Context(), "speed", 123456, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetUserPlan(u.ID, 1, false); err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("/api/users/%d/limits", u.ID)
+	for _, speed := range []int{20000, 0} {
+		body := fmt.Sprintf(`{"speed_only":true,"speed_limit":%d}`, speed)
+		if code, msg := send(t, rt, http.MethodPost, path, body, c, nil); code != http.StatusOK {
+			t.Fatalf("save: %d %s", code, msg)
+		}
+		got, err := st.GetUser(u.ID)
+		if err != nil || got.SpeedOverride != speed || got.PlanID != 1 || got.DataLimit != 123456 {
+			t.Fatalf("unexpected limits after speed edit: %v %+v", err, got)
+		}
+	}
+}

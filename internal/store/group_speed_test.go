@@ -8,9 +8,6 @@ import (
 )
 
 // The speed cap in force, as the shaper on the master and every node receive it.
-// A group that sets a cap takes priority over the user's own — their tariff's or
-// their card's — a member of several capped groups gets the highest, and a
-// blocklist throttle is never loosened by a group.
 func TestTheSpeedCapInForce(t *testing.T) {
 	t.Parallel()
 	st := newStore(t)
@@ -37,16 +34,25 @@ func TestTheSpeedCapInForce(t *testing.T) {
 	}
 	fast, slow, none := group("fast", 8000), group("slow", 2000), group("uncapped", 0)
 
-	own := mk("own", 1000)             // no group: their own cap
-	overridden := mk("override", 1000) // a capped group wins over their own
-	both := mk("both", 0)              // two capped groups: the highest
-	uncapped := mk("uncapped", 1000)   // a group that sets nothing leaves their own
-	throttled := mk("throttled", 512)  // throttled below the group: the throttle holds
-	lenient := mk("lenient", 3000)     // "throttled" above the group: the group is stricter
-	off := mk("off", 0)                // capped by a group but switched off: not shaped
+	own := mk("own", 1000) // no group: their own cap
+	manual := mk("manual", 1000)
+	higher := mk("higher", 12000)
+	tariff := mk("tariff", 1000)
+	if err := st.SetUserPlan(tariff, 1, false); err != nil {
+		t.Fatal(err)
+	}
+	personalThrottle := mk("personalThrottle", 3000)
+	if err := st.SetAbuseMeasure(personalThrottle, model.AbuseActionThrottle, time.Now().Add(time.Hour).Unix(), 4000); err != nil {
+		t.Fatal(err)
+	}
+	both := mk("both", 0)             // two capped groups: the highest
+	uncapped := mk("uncapped", 1000)  // a group that sets nothing leaves their own
+	throttled := mk("throttled", 512) // throttled below the group: the throttle holds
+	lenient := mk("lenient", 3000)    // "throttled" above the group: the group is stricter
+	off := mk("off", 0)               // capped by a group but switched off: not shaped
 
 	for uid, groups := range map[int64][]int64{
-		overridden: {fast}, both: {slow, fast}, uncapped: {none},
+		manual: {fast}, higher: {fast}, tariff: {fast}, personalThrottle: {slow}, both: {slow, fast}, uncapped: {none},
 		throttled: {fast}, lenient: {slow}, off: {fast},
 	} {
 		if err := st.SetUserGroups(uid, groups); err != nil {
@@ -63,7 +69,7 @@ func TestTheSpeedCapInForce(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := map[int64]int{own: 1000, overridden: 8000, both: 8000, uncapped: 1000, throttled: 512, lenient: 2000}
+	want := map[int64]int{own: 1000, manual: 1000, higher: 12000, tariff: 8000, personalThrottle: 3000, both: 8000, uncapped: 1000, throttled: 512, lenient: 2000}
 	capped, err := st.CappedUsers(time.Now().Unix())
 	if err != nil {
 		t.Fatal(err)
@@ -72,7 +78,7 @@ func TestTheSpeedCapInForce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	names := map[int64]string{own: "own", overridden: "override", both: "both", uncapped: "uncapped", throttled: "throttled", lenient: "lenient", off: "off"}
+	names := map[int64]string{own: "own", manual: "manual", higher: "higher", tariff: "tariff", personalThrottle: "personalThrottle", both: "both", uncapped: "uncapped", throttled: "throttled", lenient: "lenient", off: "off"}
 	for uid, name := range names {
 		w, ok := want[uid]
 		if got, in := capped[uid]; in != ok || got != w {
@@ -170,4 +176,54 @@ func TestAThrottleHoldsAgainstTariffAndGroupChanges(t *testing.T) {
 	if inForce() != 256 {
 		t.Errorf("a tariff cap stricter than the throttle: %d in force, want 256", inForce())
 	}
+}
+
+func TestSpeedOverrideSurvivesTariff(t *testing.T) {
+	t.Parallel()
+	st := newStore(t)
+	u, err := st.CreateUser("personal", "uuid-personal", "pw", "tok-personal", 0, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := st.CreateGroup("fast", nil, 100000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := &model.TariffPlan{Slug: "personal", Name: "Personal", PriceRub: 100, PeriodDays: 30, SpeedLimit: 10000, Enabled: true}
+	if err := st.SaveTariffPlan(plan); err != nil {
+		t.Fatal(err)
+	}
+	check := func(want int) {
+		t.Helper()
+		caps, err := st.CappedUsers(time.Now().Unix())
+		if err != nil || caps[u.ID] != want {
+			t.Fatalf("got %d, want %d, err %v", caps[u.ID], want, err)
+		}
+	}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	apply := func() {
+		must(st.ApplyUserPlan(UserPlanWrite{UserID: u.ID, PlanID: plan.ID, SpeedLimit: plan.SpeedLimit, ResetPeriod: "none"}))
+	}
+	apply()
+	must(st.SetUserGroups(u.ID, []int64{g.ID}))
+	check(100000)
+	must(st.SetSpeedOverride(u.ID, 20000))
+	check(20000)
+	plan.SpeedLimit = 5000
+	must(st.SaveTariffPlan(plan))
+	_, err = st.SetPlanUsersSpeedLimit(plan.ID, plan.SpeedLimit)
+	must(err)
+	check(20000)
+	apply()
+	must(st.SetUserGroups(u.ID, []int64{g.ID}))
+	check(20000)
+	must(st.SetSpeedOverride(u.ID, 0))
+	check(100000)
+	must(st.SetUserGroups(u.ID, nil))
+	check(5000)
 }

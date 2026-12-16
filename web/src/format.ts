@@ -104,7 +104,7 @@ export const speedLimitOptions = () => [
   })),
 ]
 
-// groupSpeedCap is the cap a user's groups put in force: the highest among the
+// groupSpeedCap returns the group fallback for automatic speed: the highest among the
 // groups that set one, with the group it comes from; null when none does. The same
 // rule the server shapes by (store.ShapedUsers).
 export function groupSpeedCap(

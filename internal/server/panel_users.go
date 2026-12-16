@@ -118,6 +118,7 @@ func (rt *Router) setUserLimits(w http.ResponseWriter, r *http.Request, id int64
 		// body without it, and reading a missing field as 0 would silently lift
 		// everyone's cap the first time they change a quota.
 		SpeedLimit *int `json:"speed_limit"`
+		SpeedOnly  bool `json:"speed_only"`
 		// HWIDLimit caps the HWID roster: -1 none, 0 the panel default, N. Pointer for
 		// the same reason as the speed: callers that predate it must not reset it.
 		HWIDLimit *int `json:"hwid_limit"`
@@ -132,6 +133,19 @@ func (rt *Router) setUserLimits(w http.ResponseWriter, r *http.Request, id int64
 		SeenHoldSeconds *int64 `json:"seen_hold_seconds"`
 	}
 	if !decodeJSON(w, r, &req) {
+		return
+	}
+	// A speed-only edit must not post stale quotas over a newly applied plan.
+	if req.SpeedOnly {
+		if req.SpeedLimit == nil {
+			writeErrCode(w, http.StatusBadRequest, "err.badValue", "нужно указать скорость")
+			return
+		}
+		if err := rt.mgr.SetUserSpeedLimit(r.Context(), id, *req.SpeedLimit); err != nil {
+			writeManagerErr(w, err)
+			return
+		}
+		writeOK(w)
 		return
 	}
 	if req.DeviceLimit < model.IPLimitUnlimited {

@@ -22,7 +22,8 @@ export interface User {
   // Installs that may fetch the subscription: -1 none, 0 the panel default, N.
   hwid_limit: number
   active_devices: number
-  speed_limit: number // kbit/s, 0 = unlimited
+  speed_limit: number
+  speed_override?: number // personal kbit/s, 0 inherits group or tariff
   // The measure the panel holds against the user for blocklist traffic, and
   // when it lifts. Absent when there is none.
   abuse_action?: 'throttle' | 'disable'
@@ -574,6 +575,11 @@ export interface UserLimitsSave {
     seen_hold_seconds: number
   }
 }
+export const setPersonalSpeed = (id: number, speed_limit: number) =>
+  api<{ ok: boolean }>(`api/users/${id}/limits`, {
+    method: 'POST',
+    body: JSON.stringify({ speed_only: true, speed_limit }),
+  })
 export const setUserLimits = (id: number, s: UserLimitsSave) =>
   api<{ ok: boolean }>(`api/users/${id}/limits`, {
     method: 'POST',

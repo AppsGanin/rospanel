@@ -165,7 +165,8 @@ type User struct {
 	// SpeedLimit caps how fast this user may move traffic, in kbit/s (0 = unlimited).
 	// Enforced by the kernel on the addresses they are connected from, not by Xray —
 	// see internal/shaper for what that does and does not guarantee.
-	SpeedLimit int `json:"speed_limit"`
+	SpeedLimit    int `json:"speed_limit"`
+	SpeedOverride int `json:"speed_override,omitempty"` // personal kbit/s, 0 inherits group or tariff
 
 	// AbuseAction is the measure the panel imposed for blocklist traffic (one of the
 	// AbuseAction* values, "" when none), AbuseUntil when it lifts, AbusePrevSpeed the

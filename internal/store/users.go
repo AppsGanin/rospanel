@@ -12,7 +12,7 @@ import (
 
 const userCols = `id, name, uuid, password, sub_token, enabled,
 	data_limit, expire_at, used_up, used_down, last_up, last_down, created_at,
-	reset_period, last_reset_at, last_seen, device_limit, speed_limit, tg_chat_id,
+	reset_period, last_reset_at, last_seen, device_limit, speed_limit, speed_override, tg_chat_id,
 	plan_id, trial_used, tg_link_code, tg_link_code_at, notified_status,
 	notified_expire_at, notified_quota_at, device_over_since, note, tags, wg_private_key,
 	abuse_action, abuse_until, abuse_prev_speed, abuse_warned_day, hold_seconds, awg_slot,
@@ -116,14 +116,14 @@ func (s *Store) ImportUser(in ImportedUser) (*model.User, error) {
 	// The cycle starts at the import, which is the only moment this panel knows about.
 	err := s.db.QueryRow(
 		`INSERT INTO users (name, uuid, password, sub_token, enabled, data_limit, expire_at, hold_seconds,
-		   used_up, used_down, device_limit, speed_limit, reset_period, last_reset_at, note, tags, wg_private_key,
+		   used_up, used_down, device_limit, speed_limit, speed_override, reset_period, last_reset_at, note, tags, wg_private_key,
 		   hwid_limit)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, CASE WHEN ? > 0 THEN 0 ELSE ? END, ?, ?, ?, ?, ?,
+		 VALUES (?, ?, ?, ?, ?, ?, ?, CASE WHEN ? > 0 THEN 0 ELSE ? END, ?, ?, ?, ?, ?, ?,
 		   CASE WHEN ? = 'none' THEN 0 ELSE unixepoch() END,
 		   ?, ?, ?, ?) RETURNING id`,
 		in.Name, in.UUID, encField(in.Password), in.SubToken, enabled, in.DataLimit, in.ExpireAt,
 		in.ExpireAt, max(in.HoldSeconds, 0),
-		in.UsedUp, in.UsedDown, in.DeviceLimit, in.SpeedLimit, period, period, in.Note,
+		in.UsedUp, in.UsedDown, in.DeviceLimit, in.SpeedLimit, in.SpeedLimit, period, period, in.Note,
 		model.EncodeTags(in.Tags), encField(in.WGPrivateKey), in.HWIDLimit,
 	).Scan(&id)
 	if err != nil {
@@ -1021,6 +1021,15 @@ func (s *Store) SetUserHold(id, seconds int64) error {
 	return err
 }
 
+// SetSpeedOverride records an operator choice separately from plan writes and
+// temporary throttles. Clearing it restores the current tariff in the same write.
+func (s *Store) SetSpeedOverride(id int64, kbps int) error {
+	_, err := s.db.Exec(`UPDATE users SET speed_override = ?,
+		speed_limit = COALESCE(NULLIF(?, 0), (SELECT speed_limit FROM tariff_plans WHERE id = users.plan_id), 0)
+		WHERE id = ?`, kbps, kbps, id)
+	return err
+}
+
 // SetUserSpeedLimit sets the per-user bandwidth cap in kbit/s (0 = unlimited).
 //
 // Its own setter rather than a fourth argument to SetUserLimits: that signature is
@@ -1053,21 +1062,18 @@ const groupSpeedJoin = `LEFT JOIN (
 		WHERE g.speed_limit > 0
 		GROUP BY m.user_id) gs ON gs.user_id = u.id`
 
-// effectiveSpeedExpr is the cap in force for a row joined with groupSpeedJoin: a
-// group's when one is set, taking priority over the user's own column (their
-// tariff's cap, or one set on their card); the user's own otherwise.
-//
-// A blocklist throttle is the exception nothing loosens. While one is in force the
-// user's column holds the throttle and abuse_prev_speed the cap it replaced, so the
-// stricter applies: of the throttle and a group's cap, or — with no group cap — of
-// the throttle and the user's own cap, which a tariff edit or leaving a group may
-// have made the stricter since.
+// A manual cap wins over the strongest group, which in turn wins over a
+// tariff. During a throttle the ordinary cap lives in abuse_prev_speed.
+const ordinarySpeedExpr = `(CASE WHEN u.abuse_action = '` + model.AbuseActionThrottle + `'
+        THEN u.abuse_prev_speed ELSE u.speed_limit END)`
+
 const effectiveSpeedExpr = `(CASE
-		WHEN COALESCE(gs.kbps, 0) = 0 THEN (CASE
-			WHEN u.abuse_action = '` + model.AbuseActionThrottle + `' AND u.abuse_prev_speed > 0 AND u.abuse_prev_speed < u.speed_limit THEN u.abuse_prev_speed
-			ELSE u.speed_limit END)
-		WHEN u.abuse_action = '` + model.AbuseActionThrottle + `' AND u.speed_limit > 0 AND u.speed_limit < gs.kbps THEN u.speed_limit
-		ELSE gs.kbps END)`
+        WHEN u.speed_override = 0 AND gs.kbps IS NOT NULL AND (u.plan_id > 0 OR ` + ordinarySpeedExpr + ` = 0)
+            THEN CASE WHEN u.abuse_action = '` + model.AbuseActionThrottle + `' AND u.speed_limit > 0
+                THEN MIN(gs.kbps, u.speed_limit) ELSE gs.kbps END
+        WHEN u.abuse_action = '` + model.AbuseActionThrottle + `' AND u.abuse_prev_speed > 0
+            THEN MIN(u.abuse_prev_speed, u.speed_limit)
+        ELSE u.speed_limit END)`
 
 // GroupSpeedLimit is the cap a user's groups give them: the highest among the groups
 // that set one, 0 when none does.
@@ -1698,7 +1704,7 @@ func (s *Store) queryUsersOn(db *sql.DB, query string, args ...any) ([]model.Use
 		if err := rows.Scan(
 			&u.ID, &u.Name, &u.UUID, &u.Password, &u.SubToken, &enabled,
 			&u.DataLimit, &u.ExpireAt, &u.UsedUp, &u.UsedDown, &u.LastUp, &u.LastDown, &created,
-			&u.ResetPeriod, &u.LastResetAt, &u.LastSeen, &u.DeviceLimit, &u.SpeedLimit, &u.TgChatID,
+			&u.ResetPeriod, &u.LastResetAt, &u.LastSeen, &u.DeviceLimit, &u.SpeedLimit, &u.SpeedOverride, &u.TgChatID,
 			&u.PlanID, &trialUsed, &u.TgLinkCode, &u.TgLinkCodeAt, &u.NotifiedStatus,
 			&u.NotifiedExpireAt, &u.NotifiedQuotaAt, &u.DeviceOverSince, &u.Note, &tags, &u.WGPrivateKey,
 			&u.AbuseAction, &u.AbuseUntil, &u.AbusePrevSpeed, &u.AbuseWarnedDay, &u.HoldSeconds, &u.AWGSlot,

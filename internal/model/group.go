@@ -44,7 +44,7 @@ type Group struct {
 	// by the group reads (list + get); the count above stays for a cheap display.
 	MemberIDs []int64 `json:"member_ids"`
 	// SpeedLimit caps the members' speed in kbit/s; 0 sets nothing. When set it takes
-	// priority over the cap a member's tariff or card gives them, and a member of
+	// priority over a tariff but yields to a manual cap. A member of
 	// several capped groups gets the highest. A blocklist throttle still applies.
 	SpeedLimit int `json:"speed_limit"`
 	// LimitsAccess is whether membership restricts the member's connections to what
