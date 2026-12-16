@@ -18,7 +18,7 @@ func abuseTestManager(t *testing.T) (*Manager, int64) {
 	m.abuseAlerted = make(map[abuseAlertKey]struct{})
 
 	st := abuse.NewStore(t.TempDir())
-	st.Matcher().SetIP(abuse.CatBadIP, []string{"203.0.113.0/24"})
+	st.Matcher().SetIP(abuse.CatBadIP, []string{"203.0.115.0/24"})
 	st.Matcher().SetIP(abuse.CatCustom, []string{"198.51.100.7"})
 	m.abuse = st
 
@@ -38,8 +38,8 @@ func TestRecordAbuseMatchesAndFlushes(t *testing.T) {
 	m.recordAbuse(uid, "8.8.8.8")
 	m.recordAbuse(uid, "evil.example")
 	// Listed addresses match, from both the feed and the operator's own list.
-	m.recordAbuse(uid, "203.0.113.5")
-	m.recordAbuse(uid, "203.0.113.9")
+	m.recordAbuse(uid, "203.0.115.5")
+	m.recordAbuse(uid, "203.0.115.9")
 	m.recordAbuse(uid, "198.51.100.7")
 
 	if got := len(m.abusePending); got == 0 {
@@ -61,7 +61,7 @@ func TestRecordAbuseMatchesAndFlushes(t *testing.T) {
 	if seen["8.8.8.8"] != "" || seen["evil.example"] != "" {
 		t.Fatalf("clean traffic recorded as abuse: %+v", seen)
 	}
-	if seen["203.0.113.5"] != "badip" || seen["203.0.113.9"] != "badip" {
+	if seen["203.0.115.5"] != "badip" || seen["203.0.115.9"] != "badip" {
 		t.Fatalf("feed matches wrong: %+v", seen)
 	}
 	if seen["198.51.100.7"] != "custom" {
@@ -76,7 +76,7 @@ func TestRecordAbuseCountsPerAddress(t *testing.T) {
 	m, uid := abuseTestManager(t)
 
 	for range 3 {
-		m.recordAbuse(uid, "203.0.113.5")
+		m.recordAbuse(uid, "203.0.115.5")
 	}
 	m.FlushAbuse()
 
@@ -87,7 +87,7 @@ func TestRecordAbuseCountsPerAddress(t *testing.T) {
 	if len(rows) != 1 {
 		t.Fatalf("want one row, got %d: %+v", len(rows), rows)
 	}
-	if rows[0].Domain != "203.0.113.5" || rows[0].Count != 3 {
+	if rows[0].Domain != "203.0.115.5" || rows[0].Count != 3 {
 		t.Fatalf("rollup wrong: %+v", rows[0])
 	}
 }
@@ -105,7 +105,7 @@ func TestAbuseAlertThresholdAndDedup(t *testing.T) {
 
 	// Below the daily threshold: no alert.
 	for range abuseAlertMin - 1 {
-		m.recordAbuse(uid, "203.0.113.5")
+		m.recordAbuse(uid, "203.0.115.5")
 	}
 	// Repeat hits on one address roll into a single buffered row with a running
 	// count, so flush once and check nothing fired.
@@ -116,7 +116,7 @@ func TestAbuseAlertThresholdAndDedup(t *testing.T) {
 
 	// Cross the threshold: exactly one alert.
 	for range 5 {
-		m.recordAbuse(uid, "203.0.113.5")
+		m.recordAbuse(uid, "203.0.115.5")
 	}
 	m.FlushAbuse()
 	if alerts != 1 {
@@ -125,7 +125,7 @@ func TestAbuseAlertThresholdAndDedup(t *testing.T) {
 
 	// More matches the same day: still just the one alert (dedup by user+day).
 	for range 50 {
-		m.recordAbuse(uid, "203.0.113.5")
+		m.recordAbuse(uid, "203.0.115.5")
 	}
 	m.FlushAbuse()
 	if alerts != 1 {
@@ -158,7 +158,7 @@ func TestAbuseAlertMidnightStraddleNoDuplicate(t *testing.T) {
 	var hits []store.AbuseHit
 	for _, d := range []string{day1, day2} {
 		hits = append(hits, store.AbuseHit{
-			UserID: uid, Domain: "203.0.113.5", Category: "badip",
+			UserID: uid, Domain: "203.0.115.5", Category: "badip",
 			Day: d, Count: int64(abuseAlertMin + 5), SeenAt: 100,
 		})
 	}
@@ -189,7 +189,7 @@ func TestRecordAbuseNilMatcherInert(t *testing.T) {
 	m := nodeTestManager(t)
 	m.abusePending = make(map[abusePendingKey]store.AbuseHit)
 	m.abuse = nil
-	m.recordAbuse(1, "203.0.113.5") // must not panic or buffer
+	m.recordAbuse(1, "203.0.115.5") // must not panic or buffer
 	if len(m.abusePending) != 0 {
 		t.Fatal("buffered with no matcher")
 	}

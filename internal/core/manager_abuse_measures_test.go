@@ -22,7 +22,7 @@ func measuresManager(t *testing.T) (*Manager, int64) {
 // hit records n matches for the user and flushes them, the way the poll would.
 func hit(m *Manager, uid int64, n int) {
 	for range n {
-		m.recordAbuse(uid, "203.0.113.5")
+		m.recordAbuse(uid, "203.0.115.5")
 	}
 	m.FlushAbuse()
 }

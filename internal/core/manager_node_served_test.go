@@ -22,7 +22,7 @@ func servedTestManager(t *testing.T) *Manager {
 	m.abusePending = map[abusePendingKey]store.AbuseHit{}
 	m.abuseAlerted = map[abuseAlertKey]struct{}{}
 	st := abuse.NewStore(t.TempDir())
-	st.Matcher().SetIP(abuse.CatBadIP, []string{"203.0.113.0/24"})
+	st.Matcher().SetIP(abuse.CatBadIP, []string{"203.0.115.0/24"})
 	m.abuse = st
 	return m
 }
@@ -34,7 +34,7 @@ func report(id int64, reportID int64, ip string) nodeapi.SyncRequest {
 		ReportID: reportID,
 		Traffic:  []nodeapi.TrafficDelta{{UserID: id, Up: 100, Down: 200}},
 		Conns:    []nodeapi.ConnSample{{Email: model.UserEmail(id), IP: ip}},
-		Sites:    []nodeapi.SiteSample{{UserID: id, Host: "203.0.113.7", Count: 1}},
+		Sites:    []nodeapi.SiteSample{{UserID: id, Host: "203.0.115.7", Count: 1}},
 	}
 }
 

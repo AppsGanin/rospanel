@@ -15,16 +15,16 @@ import (
 // follows it.
 func TestConfigureTogglesCategories(t *testing.T) {
 	s := NewStore(t.TempDir())
-	s.Matcher().SetIP(CatBadIP, []string{"203.0.113.0/24"})
+	s.Matcher().SetIP(CatBadIP, []string{"203.0.115.0/24"})
 
 	// nil config == all on.
-	if _, ok := s.Matcher().Match("203.0.113.5"); !ok {
+	if _, ok := s.Matcher().Match("203.0.115.5"); !ok {
 		t.Fatal("baseline match failed")
 	}
 
 	// Disable the feed: it stops matching, the custom list still works.
 	s.Configure(map[Category]bool{CatCustom: true}, "198.51.100.0/24")
-	if cat, ok := s.Matcher().Match("203.0.113.5"); ok {
+	if cat, ok := s.Matcher().Match("203.0.115.5"); ok {
 		t.Fatalf("disabled feed still matched as %q", cat)
 	}
 	if cat, ok := s.Matcher().Match("198.51.100.5"); !ok || cat != CatCustom {

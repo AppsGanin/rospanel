@@ -11,11 +11,11 @@ import (
 // against. This is the guard against quietly re-growing domain matching.
 func TestMatchIgnoresHostnames(t *testing.T) {
 	m := New()
-	m.SetIP(CatBadIP, []string{"203.0.113.0/24"})
+	m.SetIP(CatBadIP, []string{"203.0.115.0/24"})
 
 	for _, h := range []string{
 		"evil.example",
-		"203.0.113.4.evil.example", // looks IP-ish, is not
+		"203.0.115.4.evil.example", // looks IP-ish, is not
 		"cdn.bbc.co.uk",
 		"localhost",
 		"",
@@ -28,16 +28,16 @@ func TestMatchIgnoresHostnames(t *testing.T) {
 
 func TestMatchAddresses(t *testing.T) {
 	m := New()
-	m.SetIP(CatBadIP, []string{"203.0.113.0/24", "198.51.100.7", "2001:db8::/32"})
+	m.SetIP(CatBadIP, []string{"203.0.115.0/24", "198.51.101.7", "2001:db7::/32"})
 
-	hit := []string{"203.0.113.0", "203.0.113.4", "203.0.113.255", "198.51.100.7", "2001:db8::1"}
+	hit := []string{"203.0.115.0", "203.0.115.4", "203.0.115.255", "198.51.101.7", "2001:db7::1"}
 	for _, a := range hit {
 		if cat, ok := m.Match(a); !ok || cat != CatBadIP {
 			t.Errorf("Match(%q) = %q,%v — want badip,true", a, cat, ok)
 		}
 	}
 
-	miss := []string{"203.0.112.255", "203.0.114.0", "198.51.100.8", "2001:db9::1", "8.8.8.8"}
+	miss := []string{"203.0.114.255", "203.0.116.0", "198.51.101.8", "2001:db9::1", "8.8.8.8"}
 	for _, a := range miss {
 		if cat, ok := m.Match(a); ok {
 			t.Errorf("Match(%q) matched %q — outside every range", a, cat)
@@ -48,20 +48,20 @@ func TestMatchAddresses(t *testing.T) {
 // TestMatchOrderCustomWins: the operator's own list decides when both match.
 func TestMatchOrderCustomWins(t *testing.T) {
 	m := New()
-	m.SetIP(CatBadIP, []string{"203.0.113.0/24"})
-	m.SetIP(CatCustom, []string{"203.0.113.5"})
+	m.SetIP(CatBadIP, []string{"203.0.115.0/24"})
+	m.SetIP(CatCustom, []string{"203.0.115.5"})
 
-	if cat, _ := m.Match("203.0.113.5"); cat != CatCustom {
+	if cat, _ := m.Match("203.0.115.5"); cat != CatCustom {
 		t.Fatalf("got %q, want custom to win", cat)
 	}
-	if cat, _ := m.Match("203.0.113.6"); cat != CatBadIP {
+	if cat, _ := m.Match("203.0.115.6"); cat != CatBadIP {
 		t.Fatalf("got %q, want badip for an address only it covers", cat)
 	}
 }
 
 func TestNilMatcherIsInert(t *testing.T) {
 	var m *Matcher
-	if _, ok := m.Match("203.0.113.5"); ok {
+	if _, ok := m.Match("203.0.115.5"); ok {
 		t.Fatal("nil matcher matched")
 	}
 	if m.Counts() != nil {
@@ -72,7 +72,7 @@ func TestNilMatcherIsInert(t *testing.T) {
 
 func TestEmptyMatcher(t *testing.T) {
 	m := New()
-	if _, ok := m.Match("203.0.113.5"); ok {
+	if _, ok := m.Match("203.0.115.5"); ok {
 		t.Fatal("empty matcher matched")
 	}
 }
@@ -81,12 +81,12 @@ func TestEmptyMatcher(t *testing.T) {
 // settings toggle relies on.
 func TestClearDisablesCategory(t *testing.T) {
 	m := New()
-	m.SetIP(CatBadIP, []string{"203.0.113.0/24"})
-	if _, ok := m.Match("203.0.113.5"); !ok {
+	m.SetIP(CatBadIP, []string{"203.0.115.0/24"})
+	if _, ok := m.Match("203.0.115.5"); !ok {
 		t.Fatal("baseline match failed")
 	}
 	m.Clear(CatBadIP)
-	if cat, ok := m.Match("203.0.113.5"); ok {
+	if cat, ok := m.Match("203.0.115.5"); ok {
 		t.Fatalf("cleared category still matched as %q", cat)
 	}
 	if n := m.Counts()[CatBadIP]; n != 0 {
@@ -97,19 +97,19 @@ func TestClearDisablesCategory(t *testing.T) {
 // TestSetIPReplaces: a reload replaces rather than merges.
 func TestSetIPReplaces(t *testing.T) {
 	m := New()
-	m.SetIP(CatBadIP, []string{"203.0.113.0/24"})
-	m.SetIP(CatBadIP, []string{"198.51.100.0/24"})
-	if _, ok := m.Match("203.0.113.5"); ok {
+	m.SetIP(CatBadIP, []string{"203.0.115.0/24"})
+	m.SetIP(CatBadIP, []string{"198.51.101.0/24"})
+	if _, ok := m.Match("203.0.115.5"); ok {
 		t.Fatal("stale range survived a reload")
 	}
-	if _, ok := m.Match("198.51.100.5"); !ok {
+	if _, ok := m.Match("198.51.101.5"); !ok {
 		t.Fatal("reloaded range missing")
 	}
 }
 
 func TestConcurrentMatchAndReload(t *testing.T) {
 	m := New()
-	m.SetIP(CatBadIP, []string{"203.0.113.0/24"})
+	m.SetIP(CatBadIP, []string{"203.0.115.0/24"})
 
 	var wg sync.WaitGroup
 	for range 8 {
@@ -117,7 +117,7 @@ func TestConcurrentMatchAndReload(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for i := range 500 {
-				m.Match(fmt.Sprintf("203.0.113.%d", i%256))
+				m.Match(fmt.Sprintf("203.0.115.%d", i%256))
 			}
 		}()
 	}
@@ -125,7 +125,7 @@ func TestConcurrentMatchAndReload(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		for i := range 20 {
-			m.SetIP(CatBadIP, []string{fmt.Sprintf("203.0.%d.0/24", i), "203.0.113.0/24"})
+			m.SetIP(CatBadIP, []string{fmt.Sprintf("203.0.%d.0/24", i), "203.0.115.0/24"})
 		}
 	}()
 	wg.Wait()

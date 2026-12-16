@@ -8,15 +8,15 @@ import (
 
 func TestIPMatchCIDRAndBoundaries(t *testing.T) {
 	m := New()
-	m.SetIP(CatBadIP, []string{"10.0.0.0/24", "192.0.2.5", "2001:db8::/32"})
+	m.SetIP(CatBadIP, []string{"11.0.0.0/24", "192.0.3.5", "2001:db7::/32"})
 
 	hit := []string{
-		"10.0.0.0",    // network address
-		"10.0.0.1",    //
-		"10.0.0.255",  // broadcast / last in /24
-		"192.0.2.5",   // single host
-		"2001:db8::1", // inside v6 prefix
-		"2001:db8:ffff:ffff::1",
+		"11.0.0.0",    // network address
+		"11.0.0.1",    //
+		"11.0.0.255",  // broadcast / last in /24
+		"192.0.3.5",   // single host
+		"2001:db7::1", // inside v6 prefix
+		"2001:db7:ffff:ffff::1",
 	}
 	for _, ip := range hit {
 		if cat, ok := m.Match(ip); !ok || cat != CatBadIP {
@@ -25,10 +25,10 @@ func TestIPMatchCIDRAndBoundaries(t *testing.T) {
 	}
 
 	miss := []string{
-		"10.0.1.0", // just past the /24
-		"9.255.255.255",
-		"192.0.2.4", // adjacent to the single host
-		"192.0.2.6",
+		"11.0.1.0", // just past the /24
+		"10.255.255.255",
+		"192.0.3.4", // adjacent to the single host
+		"192.0.3.6",
 		"2001:db9::1", // just past the v6 /32
 		"8.8.8.8",
 	}
@@ -58,12 +58,12 @@ func TestIPMatchMergesOverlaps(t *testing.T) {
 func TestIPMatchCategoriesCoexist(t *testing.T) {
 	m := New()
 	m.SetIP(CatCustom, []string{"198.51.100.0/24"})
-	m.SetIP(CatBadIP, []string{"203.0.113.0/24"})
+	m.SetIP(CatBadIP, []string{"203.0.115.0/24"})
 
 	if cat, _ := m.Match("198.51.100.9"); cat != CatCustom {
 		t.Fatal("custom range broke")
 	}
-	if cat, _ := m.Match("203.0.113.9"); cat != CatBadIP {
+	if cat, _ := m.Match("203.0.115.9"); cat != CatBadIP {
 		t.Fatal("feed range broke")
 	}
 	if _, ok := m.Match("8.8.8.8"); ok {
@@ -76,7 +76,7 @@ func TestParseIPList(t *testing.T) {
 ; spamhaus-style comment
 
 1.2.3.0/24
-203.0.113.5
+203.0.115.5
 198.51.100.0/24 ; hijacked netblock
 not-an-ip
 10.0.0.0/8	# with tab comment
@@ -85,7 +85,7 @@ not-an-ip
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	want := []string{"1.2.3.0/24", "203.0.113.5", "198.51.100.0/24", "10.0.0.0/8"}
+	want := []string{"1.2.3.0/24", "203.0.115.5", "198.51.100.0/24", "10.0.0.0/8"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("got %v, want %v", got, want)
 	}
@@ -121,5 +121,24 @@ func TestRealFireholFeed(t *testing.T) {
 		if cat, ok := m.Match(clean); ok {
 			t.Errorf("FALSE POSITIVE: %s matched %q on FireHOL level1", clean, cat)
 		}
+	}
+}
+
+func TestReputationIgnoresSpecialDestinations(t *testing.T) {
+	m := New()
+	m.SetIP(CatBadIP, []string{"0.0.0.0/0", "::/0"})
+	for _, ip := range []string{"172.23.10.130", "240.0.0.58", "::ffff:240.0.0.72", "10.0.0.1", "192.168.1.1", "100.64.1.1", "198.18.0.1", "198.18.0.101", "198.18.0.196", "198.19.255.255", "0.1.2.3", "127.0.0.1", "169.254.1.1", "224.0.0.1", "192.0.2.1", "::1", "fc00::1", "fe80::1", "ff02::1", "2001:db8::1"} {
+		if cat, ok := m.Match(ip); ok {
+			t.Errorf("%s matched %s", ip, cat)
+		}
+	}
+	for _, ip := range []string{"172.32.0.1", "198.20.0.1", "::ffff:8.8.8.8", "2606:4700:4700::1111"} {
+		if cat, _ := m.Match(ip); cat != CatBadIP {
+			t.Errorf("%s missed", ip)
+		}
+	}
+	m.SetIP(CatCustom, []string{"172.23.10.0/24"})
+	if cat, _ := m.Match("172.23.10.130"); cat != CatCustom {
+		t.Fatal("custom rule ignored")
 	}
 }

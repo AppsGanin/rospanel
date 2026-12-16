@@ -310,14 +310,14 @@ func abuseNodeManager(t *testing.T, badIPs []string) *Manager {
 // blocklists, attributed to the reporting node.
 func TestIngestNodeAbuseMatches(t *testing.T) {
 	t.Parallel()
-	m := abuseNodeManager(t, []string{"203.0.113.0/24"})
+	m := abuseNodeManager(t, []string{"203.0.115.0/24"})
 	u, _ := m.store.CreateUser("u1", "uuid-u1", "pw", "tok-u1", 0, 0, 0)
 	n := servingNode(t, m, "n1", "nl1.example.com")
 
 	if _, err := m.IngestNodeSync(n, nodeapi.SyncRequest{
 		ReportID: 1,
 		Sites: []nodeapi.SiteSample{
-			{UserID: u.ID, Host: "203.0.113.5", Count: 3},
+			{UserID: u.ID, Host: "203.0.115.5", Count: 3},
 			{UserID: u.ID, Host: "8.8.8.8", Count: 40}, // clean, ignored
 		},
 	}); err != nil {
@@ -325,7 +325,7 @@ func TestIngestNodeAbuseMatches(t *testing.T) {
 	}
 	m.FlushAbuse()
 	rows, _ := m.store.AbuseByUser(u.ID, 10)
-	if len(rows) != 1 || rows[0].Domain != "203.0.113.5" || rows[0].NodeID != n.ID {
+	if len(rows) != 1 || rows[0].Domain != "203.0.115.5" || rows[0].NodeID != n.ID {
 		t.Fatalf("node match wrong: %+v", rows)
 	}
 }
@@ -335,14 +335,14 @@ func TestIngestNodeAbuseMatches(t *testing.T) {
 // before they cost buffer space.
 func TestIngestNodeAbuseRejectsUnknownUsers(t *testing.T) {
 	t.Parallel()
-	m := abuseNodeManager(t, []string{"203.0.113.0/24"})
+	m := abuseNodeManager(t, []string{"203.0.115.0/24"})
 	u, _ := m.store.CreateUser("u1", "uuid-u1", "pw", "tok-u1", 0, 0, 0)
 	n := servingNode(t, m, "n1", "nl1.example.com")
 
-	rows := []nodeapi.SiteSample{{UserID: u.ID, Host: "203.0.113.5", Count: 1}}
+	rows := []nodeapi.SiteSample{{UserID: u.ID, Host: "203.0.115.5", Count: 1}}
 	for i := range 5000 { // ids that do not exist
 		rows = append(rows, nodeapi.SiteSample{
-			UserID: int64(1_000_000 + i), Host: "203.0.113.5", Count: 100,
+			UserID: int64(1_000_000 + i), Host: "203.0.115.5", Count: 100,
 		})
 	}
 	if _, err := m.IngestNodeSync(n, nodeapi.SyncRequest{ReportID: 1, Sites: rows}); err != nil {
@@ -365,7 +365,7 @@ func TestIngestNodeAbuseTruncates(t *testing.T) {
 	rows := make([]nodeapi.SiteSample, 0, maxNodeSiteRows*3)
 	for i := range maxNodeSiteRows * 3 {
 		rows = append(rows, nodeapi.SiteSample{
-			UserID: u.ID, Host: fmt.Sprintf("10.%d.%d.%d", i/65536%256, i/256%256, i%256), Count: 1,
+			UserID: u.ID, Host: fmt.Sprintf("11.%d.%d.%d", i/65536%256, i/256%256, i%256), Count: 1,
 		})
 	}
 	if _, err := m.IngestNodeSync(n, nodeapi.SyncRequest{ReportID: 1, Sites: rows}); err != nil {
@@ -397,7 +397,7 @@ func TestIngestNodeSitesBoundsAbuseContribution(t *testing.T) {
 	rows := make([]nodeapi.SiteSample, 0, maxNodeSiteRows)
 	for i := range maxNodeSiteRows {
 		rows = append(rows, nodeapi.SiteSample{
-			UserID: u.ID, Host: fmt.Sprintf("10.%d.%d.%d", i/65536%256, i/256%256, i%256), Count: 1,
+			UserID: u.ID, Host: fmt.Sprintf("11.%d.%d.%d", i/65536%256, i/256%256, i%256), Count: 1,
 		})
 	}
 	if _, err := m.IngestNodeSync(n, nodeapi.SyncRequest{ReportID: 1, Sites: rows}); err != nil {
@@ -407,7 +407,7 @@ func TestIngestNodeSitesBoundsAbuseContribution(t *testing.T) {
 		t.Fatalf("one sync buffered %d matches, node cap is %d — buffer starvation open", got, abuseNodeMax)
 	}
 	// And the master's own local match still finds room afterward.
-	m.recordAbuse(u.ID, "10.0.0.0")
+	m.recordAbuse(u.ID, "11.0.0.0")
 	if len(m.abusePending) == 0 {
 		t.Fatal("local match had no room after a node flood")
 	}
@@ -417,7 +417,7 @@ func TestIngestNodeSitesBoundsAbuseContribution(t *testing.T) {
 func blMany(n int) []string {
 	out := make([]string, 0, n)
 	for i := range n {
-		out = append(out, fmt.Sprintf("10.%d.%d.%d", i/65536%256, i/256%256, i%256))
+		out = append(out, fmt.Sprintf("11.%d.%d.%d", i/65536%256, i/256%256, i%256))
 	}
 	return out
 }

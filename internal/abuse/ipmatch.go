@@ -6,6 +6,8 @@ import (
 	"net/netip"
 	"sort"
 	"strings"
+
+	"github.com/AppsGanin/rospanel/internal/model"
 )
 
 // This is the matcher's storage. Destinations are matched as addresses only (see the
@@ -56,12 +58,40 @@ func (m *Matcher) SetIP(cat Category, entries []string) {
 	m.mu.Unlock()
 }
 
+// These special-use networks are outside the tunnel's private egress list.
+var reputationExcluded = []netip.Prefix{
+	netip.MustParsePrefix("192.0.2.0/24"),
+	netip.MustParsePrefix("198.51.100.0/24"),
+	netip.MustParsePrefix("203.0.113.0/24"),
+	netip.MustParsePrefix("2001:db8::/32"),
+	netip.MustParsePrefix("3fff::/20"),
+	netip.MustParsePrefix("2001:2::/48"),
+	netip.MustParsePrefix("100::/64"),
+}
+
+func reputationEligible(a netip.Addr) bool {
+	if !a.IsGlobalUnicast() || model.IsPrivateEgress(a) {
+		return false
+	}
+	for _, p := range reputationExcluded {
+		if p.Contains(a) {
+			return false
+		}
+	}
+	return true
+}
+
 // matchIP checks an address against the loaded IP lists, in category order. Caller
 // holds the read lock.
 func (m *Matcher) matchIP(a netip.Addr) (Category, bool) {
 	a = a.Unmap()
 	for _, cat := range matchOrder {
 		if l := m.ipLists[cat]; l != nil && l.has(a) {
+			// FireHOL also lists private and FakeIP space. Filter only actual
+			// feed hits, leaving explicit operator entries intact.
+			if cat == CatBadIP && !reputationEligible(a) {
+				continue
+			}
 			return cat, true
 		}
 	}
