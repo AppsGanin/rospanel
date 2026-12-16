@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.21.0](https://github.com/AppsGanin/rospanel/compare/v5.20.0...v5.21.0) (2026-12-16)
+
+
+### Features
+
+* **users:** show quota usage and reset controls and prioritize personal speed caps ([fb89ef0](https://github.com/AppsGanin/rospanel/commit/fb89ef06380dfb0b1b1325cafcc6a9a5242240d3))
+
+
+### Bug Fixes
+
+* **abuse:** ignore private, reserved and FakeIP destinations in reputation feeds ([f9f4545](https://github.com/AppsGanin/rospanel/commit/f9f454585a6573f3f411d8ac70d22d5df23c36d5))
+* **deps:** update Go, x/net and go-jose for security fixes ([5b23fb6](https://github.com/AppsGanin/rospanel/commit/5b23fb669a27d02a939a7ef65af50c2484db6a35))
+
 ## [5.20.0](https://github.com/AppsGanin/rospanel/compare/v5.19.1...v5.20.0) (2026-11-27)
 
 
