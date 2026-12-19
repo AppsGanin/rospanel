@@ -568,6 +568,7 @@ var ru = map[string]string{
 	// ── Billing, payments and abuse alerts ───────────────────────────────────
 	"abuse.custom":                    "Свой список",
 	"abuse.badip":                     "Вредоносный IP",
+	"abuse.netapi":                    "IP из ханипотов NetAPI",
 	"abuse.malware":                   "Вредоносное ПО",
 	"abuse.piracy":                    "Пиратство",
 	"abuse.gambling":                  "Азартные игры",

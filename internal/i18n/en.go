@@ -550,6 +550,7 @@ var en = map[string]string{
 	// ── Billing, payments and abuse alerts ───────────────────────────────────
 	"abuse.custom":                    "Own list",
 	"abuse.badip":                     "Malicious IP",
+	"abuse.netapi":                    "NetAPI honeypot IP",
 	"abuse.malware":                   "Malware",
 	"abuse.piracy":                    "Piracy",
 	"abuse.gambling":                  "Gambling",

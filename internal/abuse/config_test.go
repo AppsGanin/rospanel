@@ -138,3 +138,44 @@ func TestRefreshIsSingleFlight(t *testing.T) {
 		t.Fatalf("refresh after completion did not run: %d requests, want 2", n)
 	}
 }
+
+// TestRefreshLoadsEachFeedIntoItsCategory: two feeds are downloaded into their own
+// categories, and switching one off leaves the other matching.
+func TestRefreshLoadsEachFeedIntoItsCategory(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/level1", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("# level1\n203.0.115.0/24\n"))
+	})
+	mux.HandleFunc("/netapi", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("1.0.211.194\n1.0.211.9\n"))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	orig := Feeds
+	Feeds = []Feed{
+		{Category: CatBadIP, URLs: []string{srv.URL + "/level1"}},
+		{Category: CatNetAPI, URLs: []string{srv.URL + "/netapi"}},
+	}
+	defer func() { Feeds = orig }()
+
+	s := NewStore(t.TempDir())
+	s.Refresh(context.Background(), true)
+	if cat, _ := s.Matcher().Match("203.0.115.9"); cat != CatBadIP {
+		t.Fatalf("level1 address: got %q", cat)
+	}
+	if cat, _ := s.Matcher().Match("1.0.211.9"); cat != CatNetAPI {
+		t.Fatalf("netapi address: got %q", cat)
+	}
+	if n := s.Matcher().Counts()[CatNetAPI]; n != 2 {
+		t.Fatalf("netapi entries: got %d, want 2", n)
+	}
+
+	s.Configure(map[Category]bool{CatBadIP: true, CatNetAPI: false}, "")
+	if _, ok := s.Matcher().Match("1.0.211.9"); ok {
+		t.Fatal("disabled netapi feed still matched")
+	}
+	if cat, _ := s.Matcher().Match("203.0.115.9"); cat != CatBadIP {
+		t.Fatal("level1 stopped matching when netapi was switched off")
+	}
+}

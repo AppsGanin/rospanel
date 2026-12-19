@@ -572,6 +572,7 @@ var ar = map[string]string{
 	// ── Billing, payments and abuse alerts ───────────────────────────────────
 	"abuse.custom":                    "قائمة خاصة",
 	"abuse.badip":                     "عنوان IP ضار",
+	"abuse.netapi":                    "IP من مصائد NetAPI",
 	"abuse.malware":                   "برمجيات خبيثة",
 	"abuse.piracy":                    "قرصنة",
 	"abuse.gambling":                  "قمار",

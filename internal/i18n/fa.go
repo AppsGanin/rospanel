@@ -548,6 +548,7 @@ var fa = map[string]string{
 	// ── Billing, payments and abuse alerts ───────────────────────────────────
 	"abuse.custom":                    "فهرست اختصاصی",
 	"abuse.badip":                     "IP مخرب",
+	"abuse.netapi":                    "IP هانی‌پات NetAPI",
 	"abuse.malware":                   "بدافزار",
 	"abuse.piracy":                    "نقض کپی‌رایت",
 	"abuse.gambling":                  "قمار",

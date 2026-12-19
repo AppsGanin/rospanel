@@ -63,7 +63,7 @@ export function AbuseList({
   return (
     <div className="flex flex-col">
       {page.shown.map((r) => {
-        const bad = r.category === 'malware' || r.category === 'badip'
+        const bad = r.category === 'malware' || r.category === 'badip' || r.category === 'netapi'
         return (
           <div
             key={`${r.user_id}-${r.node_id}-${r.domain}-${r.day}`}

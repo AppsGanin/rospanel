@@ -830,6 +830,8 @@ tell whose traffic it was.
 
 The list is **FireHOL level 1**: botnet command-and-control servers, attackers and spam
 networks. A curated level with minimal false positives, without CDNs or shared hosting.
+A second list, **NetAPI honeypot**: addresses that attacked its sensors in the last
+48 hours, refreshed hourly. It is fresher but not curated like level 1, so it has its own switch in the settings.
 Alongside it there's **your own list** (IP/CIDR), which is checked first. Matches show up in
 the statistics and in the user's card, attributed to the **server** the traffic left from; when
 the daily threshold is exceeded a Telegram notification goes out. Categories, the custom list,
