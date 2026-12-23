@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.21.0](https://github.com/AppsGanin/rospanel/compare/v5.20.0...v5.21.0) (2026-12-23)
+
+
+### Features
+
+* **abuse:** add the NetAPI honeypot IP list as a second blocklist feed ([933b100](https://github.com/AppsGanin/rospanel/commit/933b1001c1ffb089f4307f6c1218d1fd1e13b2c8))
+* **abuse:** add the NetAPI honeypot IP list as a second blocklist feed ([d0f8047](https://github.com/AppsGanin/rospanel/commit/d0f8047f5b6b7ee3412d6da60a7f1a729c7bca84))
+* **users:** show quota usage and reset controls and prioritize personal speed caps ([fb89ef0](https://github.com/AppsGanin/rospanel/commit/fb89ef06380dfb0b1b1325cafcc6a9a5242240d3))
+
+
+### Bug Fixes
+
+* **abuse:** ignore private, reserved and FakeIP destinations in reputation feeds ([f9f4545](https://github.com/AppsGanin/rospanel/commit/f9f454585a6573f3f411d8ac70d22d5df23c36d5))
+* **deps:** update Go, x/net and go-jose for security fixes ([5b23fb6](https://github.com/AppsGanin/rospanel/commit/5b23fb669a27d02a939a7ef65af50c2484db6a35))
+
 ## [5.20.0](https://github.com/AppsGanin/rospanel/compare/v5.19.1...v5.20.0) (2026-11-27)
 
 
