@@ -4,6 +4,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/AppsGanin/rospanel/internal/model"
 )
 
 func TestIPMatchCIDRAndBoundaries(t *testing.T) {
@@ -140,5 +142,56 @@ func TestReputationIgnoresSpecialDestinations(t *testing.T) {
 	m.SetIP(CatCustom, []string{"172.23.10.0/24"})
 	if cat, _ := m.Match("172.23.10.130"); cat != CatCustom {
 		t.Fatal("custom rule ignored")
+	}
+}
+
+// TestNetAPIFeed: the NetAPI list is one address per line, with an optional '#'
+// header, and sits in its own category after FireHOL.
+func TestNetAPIFeed(t *testing.T) {
+	const feed = "# NetAPI.com - compromised IPs\n1.0.211.194\n1.0.211.9\n\n203.0.115.5\n10.1.2.3\n"
+	entries, err := ParseIPList(strings.NewReader(feed))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(entries) != 4 {
+		t.Fatalf("got %v, want 4 addresses", entries)
+	}
+
+	m := New()
+	m.SetIP(CatBadIP, []string{"203.0.115.0/24"})
+	m.SetIP(CatNetAPI, entries)
+
+	if cat, ok := m.Match("1.0.211.194"); !ok || cat != CatNetAPI {
+		t.Fatalf("netapi address: got %q,%v", cat, ok)
+	}
+	if _, ok := m.Match("1.0.211.195"); ok {
+		t.Fatal("neighbour of a listed address matched")
+	}
+	// Listed by both: FireHOL answers first, so existing rows keep their category.
+	if cat, _ := m.Match("203.0.115.5"); cat != CatBadIP {
+		t.Fatalf("overlap: got %q, want badip", cat)
+	}
+	// Private space is never a reputation hit, whichever feed carries it.
+	if cat, ok := m.Match("10.1.2.3"); ok {
+		t.Fatalf("private address matched %q", cat)
+	}
+	// An operator entry still beats both.
+	m.SetIP(CatCustom, []string{"1.0.211.194"})
+	if cat, _ := m.Match("1.0.211.194"); cat != CatCustom {
+		t.Fatalf("custom: got %q", cat)
+	}
+}
+
+// TestEveryFeedHasASettingsSwitch: a feed whose category is missing from the model
+// catalog could never be enabled, because the enabled set is built from the catalog.
+func TestEveryFeedHasASettingsSwitch(t *testing.T) {
+	inCatalog := map[string]bool{}
+	for _, c := range model.AbuseCategoryCatalog {
+		inCatalog[c.Key] = true
+	}
+	for _, f := range Feeds {
+		if !inCatalog[string(f.Category)] {
+			t.Errorf("feed %q has no entry in model.AbuseCategoryCatalog", f.Category)
+		}
 	}
 }

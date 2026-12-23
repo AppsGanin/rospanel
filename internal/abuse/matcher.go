@@ -36,6 +36,10 @@ const (
 	// CatBadIP is the IP-reputation feed (attack/malware infrastructure) — the only
 	// downloaded list, and the one that sees the bare-IP traffic everything else misses.
 	CatBadIP Category = "badip"
+	// CatNetAPI is the NetAPI honeypot feed: addresses that attacked its sensors in
+	// the last 48 hours. A second IP-reputation list, kept apart from FireHOL so the
+	// operator sees which list a destination came from and can switch either off.
+	CatNetAPI Category = "netapi"
 
 	// Retired domain categories, kept so historical rows still render.
 	CatMalware  Category = "malware"
@@ -48,15 +52,15 @@ const (
 // is written in is a setting, not a build-time constant.
 func (c Category) TitleKey() string {
 	switch c {
-	case CatCustom, CatBadIP, CatMalware, CatPiracy, CatGambling:
+	case CatCustom, CatBadIP, CatNetAPI, CatMalware, CatPiracy, CatGambling:
 		return "abuse." + string(c)
 	}
 	return string(c)
 }
 
 // matchOrder is the order categories are tested in: the operator's own list first,
-// so a local entry decides, then the downloaded feed.
-var matchOrder = []Category{CatCustom, CatBadIP}
+// so a local entry decides, then the downloaded feeds.
+var matchOrder = []Category{CatCustom, CatBadIP, CatNetAPI}
 
 // Matcher answers "is this destination on a list, and which one". Safe for
 // concurrent use; reads take a read lock so the access-log path is not serialised

@@ -89,7 +89,7 @@ func (m *Matcher) matchIP(a netip.Addr) (Category, bool) {
 		if l := m.ipLists[cat]; l != nil && l.has(a) {
 			// FireHOL also lists private and FakeIP space. Filter only actual
 			// feed hits, leaving explicit operator entries intact.
-			if cat == CatBadIP && !reputationEligible(a) {
+			if cat != CatCustom && !reputationEligible(a) {
 				continue
 			}
 			return cat, true

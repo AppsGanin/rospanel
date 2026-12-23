@@ -1631,10 +1631,11 @@ func (s *Settings) AdminEventEnabled(bit int64) bool { return s.TGAdminEvents&bi
 // a category. Appended, never renumbered, so saved masks keep their meaning — which
 // is why the retired domain bits below are still reserved rather than reused.
 const (
-	_             int64 = 1 << 0 // retired: threat-intelligence domains
-	AbuseCatBadIP int64 = 1 << 1 // IP-reputation feed
-	_             int64 = 1 << 2 // retired: anti-piracy domains
-	_             int64 = 1 << 3 // retired: gambling domains
+	_              int64 = 1 << 0 // retired: threat-intelligence domains
+	AbuseCatBadIP  int64 = 1 << 1 // IP-reputation feed
+	_              int64 = 1 << 2 // retired: anti-piracy domains
+	_              int64 = 1 << 3 // retired: gambling domains
+	AbuseCatNetAPI int64 = 1 << 4 // NetAPI honeypot IP feed
 )
 
 // AbuseCategoryCatalog is the stable key→flag mapping the settings API/UI iterate
@@ -1648,6 +1649,7 @@ var AbuseCategoryCatalog = []struct {
 	Bit int64
 }{
 	{"badip", AbuseCatBadIP},
+	{"netapi", AbuseCatNetAPI},
 }
 
 // AbuseCategoryEnabled reports whether a category bit is active.

@@ -37,11 +37,21 @@ type Feed struct {
 // trackers, …) — the tier FireHOL itself marks safe to block outright, curated to
 // exclude CDNs and shared hosting, which is what an advisory abuse view needs.
 //
+// NetAPI's honeypot list sits next to it as a second, separately switchable
+// category: it is not curated like level 1, but it is fresh (48 hours) and mostly
+// addresses that FireHOL does not carry.
+//
 // The operator's own list is IP/CIDR too, for the same reason.
 var Feeds = []Feed{
 	{Category: CatBadIP, URLs: []string{
 		"https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level1.netset",
 		"https://cdn.jsdelivr.net/gh/firehol/blocklist-ipsets@master/firehol_level1.netset",
+	}},
+	// NetAPI's own honeypot sensors: ~30k IPv4 addresses that attacked them in the
+	// last 48 hours, rebuilt hourly, one address per line, CC BY 4.0, no key. A daily
+	// refresh is enough for a 48-hour window.
+	{Category: CatNetAPI, URLs: []string{
+		"https://netapi.com/api2/netapi-compromised-ips.txt",
 	}},
 }
 

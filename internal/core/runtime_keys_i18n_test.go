@@ -15,7 +15,7 @@ import (
 func TestRuntimeAssembledKeysResolve(t *testing.T) {
 	t.Parallel()
 	cats := []abuse.Category{
-		abuse.CatCustom, abuse.CatBadIP, abuse.CatMalware, abuse.CatPiracy, abuse.CatGambling,
+		abuse.CatCustom, abuse.CatBadIP, abuse.CatNetAPI, abuse.CatMalware, abuse.CatPiracy, abuse.CatGambling,
 	}
 	var keys []string
 	for _, c := range cats {

@@ -34,6 +34,7 @@ import {
 // reads as though it covered IPs too.
 const CATEGORIES: { key: string; desc: string }[] = [
   { key: "badip", desc: "abuse.badipDesc" },
+  { key: "netapi", desc: "abuse.netapiDesc" },
 ];
 
 // fmtEntries names what the count actually is — ranges of addresses, not hosts.
@@ -222,7 +223,7 @@ export function AbuseSettings() {
               }
               hint={
                 <>
-                  {t(c.desc as "abuse.badipDesc")}
+                  {t(c.desc as "abuse.badipDesc" | "abuse.netapiDesc")}
                   {st && (
                     <>
                       {" "}

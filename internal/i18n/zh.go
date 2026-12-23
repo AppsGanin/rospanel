@@ -548,6 +548,7 @@ var zh = map[string]string{
 	// ── Billing, payments and abuse alerts ───────────────────────────────────
 	"abuse.custom":                    "自定义列表",
 	"abuse.badip":                     "恶意 IP",
+	"abuse.netapi":                    "NetAPI 蜜罐 IP",
 	"abuse.malware":                   "恶意软件",
 	"abuse.piracy":                    "盗版",
 	"abuse.gambling":                  "赌博",

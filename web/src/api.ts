@@ -164,7 +164,7 @@ export const unbindUserDevice = (id: number, body: { hwid?: string; all?: boolea
 // AbuseMatch is one destination that hit a blocklist. These are PERSISTED (a short
 // window) and are the sensitive part of this feature: they name what an account
 // reached, not merely that it connected. category is one of
-// custom/malware/badip/piracy/gambling.
+// custom/malware/badip/netapi/piracy/gambling.
 export interface AbuseMatch {
   user_id: number
   user_name?: string
@@ -189,6 +189,8 @@ export function abuseCategoryLabel(category: string): string {
       return i18n.t('abuseCat.malware')
     case 'badip':
       return i18n.t('abuseCat.badip')
+    case 'netapi':
+      return i18n.t('abuseCat.netapi')
     case 'piracy':
       return i18n.t('abuseCat.piracy')
     case 'gambling':
