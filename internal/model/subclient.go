@@ -61,6 +61,7 @@ var knownClients = []knownClient{
 	{"incy", "INCY", ""},
 	{"nyamebox", "NyameBox", ""},
 	{"wings", "WINGS", ""},
+	{"ghostlane", "Ghostlane", ""},
 	{"amnezia", "AmneziaVPN", ""},
 	{"quantumult", "Quantumult X", PlatformIOS},
 	{"loon", "Loon", PlatformIOS},

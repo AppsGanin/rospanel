@@ -890,7 +890,7 @@ func isBrowser(r *http.Request) bool {
 var proxyClientUAs = []string{
 	"clash", "mihomo", "stash/",
 	"v2raytun", "hiddify", "karing", "nekobox", "nekoray", "throne/", "shadowrocket",
-	"quantumult", "loon/", "surge/", "foxray", "v2box", "incy", "lxbox-android/",
+	"quantumult", "loon/", "surge/", "foxray", "v2box", "incy", "lxbox-android/", "ghostlane/",
 }
 
 // isProxyClientUA reports whether a User-Agent belongs to a known subscription client.

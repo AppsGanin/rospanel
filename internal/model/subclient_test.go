@@ -19,6 +19,7 @@ func TestParseSubClient(t *testing.T) {
 		{"FlClashX/v0.5.7 core/mihomo", "Android", "FlClashX", "0.5.7", PlatformAndroid},
 		{"Happ/4.11.2/Android/1764000000", "", "Happ", "4.11.2", PlatformAndroid},
 		{"ClashMetaForAndroid/2.10.1.Meta", "", "Clash Meta for Android", "2.10.1", PlatformAndroid},
+		{"Ghostlane/1.0.564 (olcbox)", "Android", "Ghostlane", "1.0.564", PlatformAndroid},
 		{"Shadowrocket/2070 CFNetwork/1568.100.1 Darwin/24.0.0", "", "Shadowrocket", "2070", PlatformIOS},
 		{"NekoBox/Android/1.3.4 (Prefer ClashMeta Format)", "", "NekoBox", "1.3.4", PlatformAndroid},
 		{"SFI/1.11.4 (Build 1; sing-box 1.11.4)", "", "sing-box", "1.11.4", PlatformIOS},

@@ -19,11 +19,11 @@ func keys(ls []DeepLink) []string {
 
 func TestDeepLinksOrderAndOff(t *testing.T) {
 	stock := keys(DeepLinks("https://h/s/t", i18n.EN, &model.Settings{}))
-	if len(stock) != 12 || stock[0] != "happ" {
+	if len(stock) != 13 || stock[0] != "happ" {
 		t.Fatalf("stock order: %v", stock)
 	}
 	got := keys(DeepLinks("https://h/s/t", i18n.EN, &model.Settings{SubApps: "v2rayng, -happ,bogus,v2rayng,-incy"}))
-	if got[0] != "v2rayng" || len(got) != 10 {
+	if got[0] != "v2rayng" || len(got) != 11 {
 		t.Fatalf("ordered: %v", got)
 	}
 	for _, k := range got {
@@ -52,7 +52,7 @@ func TestCustomApps(t *testing.T) {
 		t.Fatalf("custom: %+v", set.SubCustomApps)
 	}
 	key := CustomAppKey(set.SubCustomApps[0].ID)
-	if !strings.HasPrefix(set.SubApps, key+",-shadowrocket,karing,happ,") || strings.Count(set.SubApps, ",") != 12 {
+	if !strings.HasPrefix(set.SubApps, key+",-shadowrocket,karing,happ,") || strings.Count(set.SubApps, ",") != 13 {
 		t.Fatalf("order: %q", set.SubApps)
 	}
 	ls := DeepLinks("https://h/s/t", i18n.EN, set)

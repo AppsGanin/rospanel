@@ -73,7 +73,7 @@ func TestSubAppsSetting(t *testing.T) {
 		t.Fatalf("Happ's untouched stock links were stored: %v", set.SubAppLinks)
 	}
 	apps, _ := form["sub_apps"].([]any)
-	if len(apps) != 12 || apps[0].(map[string]any)["key"] != "happ" {
+	if len(apps) != 13 || apps[0].(map[string]any)["key"] != "happ" {
 		t.Fatalf("stock list: %v", form["sub_apps"])
 	}
 	// Shadowrocket first, Happ and INCY off.
@@ -84,7 +84,7 @@ func TestSubAppsSetting(t *testing.T) {
 	got := get()["sub_apps"].([]any)
 	first := got[0].(map[string]any)
 	if first["key"] != "shadowrocket" || first["label"] != "Shadowrocket" || first["on"] != true ||
-		got[1].(map[string]any)["on"] != false || len(got) != 12 {
+		got[1].(map[string]any)["on"] != false || len(got) != 13 {
 		t.Fatalf("after save: %v", got)
 	}
 
