@@ -12,7 +12,7 @@
 |---|---|---|
 | Реагировать на события: регистрация, оплата, конец подписки, падение сервера | `onEvent` | [new-users](../../examples/plugins/new-users), [notify-discord](../../examples/plugins/notify-discord) |
 | Делать что-то по расписанию | `cron` | [users-csv](../../examples/plugins/users-csv) |
-| Добавить способ оплаты | `payment` | [lava](../../examples/plugins/lava) |
+| Добавить способ оплаты | `payment` | [lava](../../examples/plugins/lava), [nano](../../examples/plugins/nano) |
 | Принимать запросы из интернета: магазин, форма, OAuth | `onHttp` | [shop-webhook](../../examples/plugins/shop-webhook) |
 | Показать данные в карточке пользователя, кнопки, виджеты на обзоре | `userFields`, `onAction`, `widget` | [email](../../examples/plugins/email) |
 | Блоки на странице подписки | `subBlocks` | [announcement](../../examples/plugins/announcement) |

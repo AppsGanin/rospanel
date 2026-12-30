@@ -1,0 +1,31 @@
+{
+  "id": "nano",
+  "version": "1.0.0",
+  "api": 1,
+  "panel": ">=5.0.0",
+  "name": {"ru": "Nano (XNO)", "en": "Nano (XNO)"},
+  "description": {
+    "ru": "Оплата в Nano (XNO) прямо на кошелёк оператора: без платёжного сервиса, без комиссии и без ключей в панели. Платёж находится по точной сумме через публичный узел Nano.",
+    "en": "Nano (XNO) paid straight to the operator's own wallet: no payment service, no fee and no keys in the panel. The payment is found by its exact amount through a public Nano node."
+  },
+  "author": "RosPanel",
+  "license": "MIT",
+  "net": ["rainstorm.city", "nanoslo.0x.no"],
+  "settings": [
+    {"key": "account", "kind": "text", "label": {"ru": "Адрес кошелька (nano_…)", "en": "Wallet address (nano_…)"},
+     "help": {"ru": "Сюда приходят платежи. Панель только читает этот счёт.", "en": "Payments arrive here. The panel only reads this account."}},
+    {"key": "rub_per_xno", "kind": "text", "label": {"ru": "Курс: рублей за 1 XNO", "en": "Rate: roubles per 1 XNO"}, "placeholder": "75.50",
+     "help": {"ru": "Сумма к оплате считается по этому курсу и округляется вверх.", "en": "The amount due is computed at this rate and rounded up."}},
+    {"key": "node", "kind": "select", "label": {"ru": "Узел Nano", "en": "Nano node"}, "default": "rainstorm",
+     "options": [
+       {"value": "rainstorm", "label": "rainstorm.city"},
+       {"value": "nanoslo", "label": "nanoslo.0x.no"}
+     ]},
+    {"key": "lifetime", "kind": "number", "label": {"ru": "Срок жизни счёта, минут", "en": "Invoice lifetime, minutes"}, "default": "30"}
+  ],
+  "permissions": ["payments.manage"],
+  "provides": {
+    "payment": {"label": "Nano (XNO)", "note": {"ru": "Криптовалюта без комиссии, на ваш кошелёк", "en": "Feeless cryptocurrency, to your own wallet"}},
+    "http": true
+  }
+}
