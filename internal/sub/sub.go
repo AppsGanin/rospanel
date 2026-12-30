@@ -280,6 +280,7 @@ func appCatalog(subURL string, lang i18n.Lang, set *model.Settings) []DeepLink {
 		{"nekobox", "NekoBox", "Android", template.URL("sn://subscription?url=" + enc)},
 		{"streisand", "Streisand", "iOS · macOS · tvOS", template.URL("streisand://import/" + subURL)},
 		{"shadowrocket", "Shadowrocket", "iOS · macOS · tvOS", template.URL("shadowrocket://add/sub://" + subB64)},
+		{"ghostlane", "Ghostlane", all, template.URL("ghostlane://add/" + subURL)},
 	}
 	fill := strings.NewReplacer("{url_enc}", enc, "{url_b64}", subB64, "{url}", subURL)
 	for _, c := range set.SubCustomApps {

@@ -19,11 +19,11 @@ func keys(ls []DeepLink) []string {
 
 func TestDeepLinksOrderAndOff(t *testing.T) {
 	stock := keys(DeepLinks("https://h/s/t", i18n.EN, &model.Settings{}))
-	if len(stock) != 12 || stock[0] != "happ" {
+	if len(stock) != 13 || stock[0] != "happ" {
 		t.Fatalf("stock order: %v", stock)
 	}
 	got := keys(DeepLinks("https://h/s/t", i18n.EN, &model.Settings{SubApps: "v2rayng, -happ,bogus,v2rayng,-incy"}))
-	if got[0] != "v2rayng" || len(got) != 10 {
+	if got[0] != "v2rayng" || len(got) != 11 {
 		t.Fatalf("ordered: %v", got)
 	}
 	for _, k := range got {

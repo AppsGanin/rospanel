@@ -116,7 +116,7 @@ func AppLinks(lang i18n.Lang, set *model.Settings, key string) map[string][]mode
 // developer's own page instead: v2RayTun from the App Store (its site), the
 // official sing-box from the App Store (its TestFlight page), v2rayNG from Google
 // Play (GitHub). NekoBox's Google Play build is not the developers' (their README
-// says so), so GitHub only.
+// says so), so GitHub only. Ghostlane's: checked 2026-12-30.
 func StockAppLinks(lang i18n.Lang, key string) map[string][]model.SubAppLink {
 	out := map[string][]model.SubAppLink{}
 	if key == "happ" {
@@ -146,6 +146,7 @@ var stockAppLinks = func() map[string]map[string][]model.SubAppLink {
 	l := func(label, url string) model.SubAppLink { return model.SubAppLink{Label: label, URL: url} }
 	incyGH, hiddifyGH := ghReleases("INCY-DEV/incy-platforms"), ghReleases("hiddify/hiddify-app")
 	karingGH, vergeGH := ghReleases("KaringX/karing"), ghReleases("clash-verge-rev/clash-verge-rev")
+	ghostlaneGH := ghReleases("ghostlane-project/ghostlane")
 	return map[string]map[string][]model.SubAppLink{
 		"incy": {
 			"ios":     {l("App Store", appStore("6756943388"))},
@@ -209,6 +210,13 @@ var stockAppLinks = func() map[string]map[string][]model.SubAppLink {
 			"ios":   {l("App Store", appStore("932747118"))},
 			"macos": {l("App Store", appStore("932747118"))},
 			"tv":    {l("Apple TV", appStore("932747118"))},
+		},
+		"ghostlane": {
+			"ios":     {l("App Store", appStore("6795355210"))},
+			"android": {l("Google Play", googlePlay("org.proofkit.app")), l("APK", ghostlaneGH)},
+			"windows": {l("GitHub", ghostlaneGH)},
+			"macos":   {l("GitHub", ghostlaneGH)},
+			"linux":   {l("GitHub", ghostlaneGH)},
 		},
 	}
 }()
