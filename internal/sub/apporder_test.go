@@ -52,7 +52,7 @@ func TestCustomApps(t *testing.T) {
 		t.Fatalf("custom: %+v", set.SubCustomApps)
 	}
 	key := CustomAppKey(set.SubCustomApps[0].ID)
-	if !strings.HasPrefix(set.SubApps, key+",-shadowrocket,karing,happ,") || strings.Count(set.SubApps, ",") != 12 {
+	if !strings.HasPrefix(set.SubApps, key+",-shadowrocket,karing,happ,") || strings.Count(set.SubApps, ",") != 13 {
 		t.Fatalf("order: %q", set.SubApps)
 	}
 	ls := DeepLinks("https://h/s/t", i18n.EN, set)
