@@ -1,5 +1,26 @@
 # Changelog
 
+## [5.21.0](https://github.com/AppsGanin/rospanel/compare/v5.20.0...v5.21.0) (2026-12-30)
+
+
+### Features
+
+* **abuse:** add the NetAPI honeypot IP list as a second blocklist feed ([933b100](https://github.com/AppsGanin/rospanel/commit/933b1001c1ffb089f4307f6c1218d1fd1e13b2c8))
+* **abuse:** add the NetAPI honeypot IP list as a second blocklist feed ([d0f8047](https://github.com/AppsGanin/rospanel/commit/d0f8047f5b6b7ee3412d6da60a7f1a729c7bca84))
+* **plugins:** add a Nano (XNO) payment plugin example ([63106aa](https://github.com/AppsGanin/rospanel/commit/63106aa412ffb3a350bee504a2c28f9c42a8dc6f))
+* **plugins:** add a Nano (XNO) payment plugin example ([4e2f6ca](https://github.com/AppsGanin/rospanel/commit/4e2f6ca7eccad0bcd852ef282cc75a9097f83ba0))
+* **sub:** Ghostlane among the stock apps ([dffc241](https://github.com/AppsGanin/rospanel/commit/dffc2417fb079cf195cb87b162117a777711a171))
+* **sub:** Ghostlane among the stock apps ([38bd816](https://github.com/AppsGanin/rospanel/commit/38bd8160243a30759fdedbec567ac6fcbe3383ce))
+* **users:** show quota usage and reset controls and prioritize personal speed caps ([fb89ef0](https://github.com/AppsGanin/rospanel/commit/fb89ef06380dfb0b1b1325cafcc6a9a5242240d3))
+
+
+### Bug Fixes
+
+* **abuse:** ignore private, reserved and FakeIP destinations in reputation feeds ([f9f4545](https://github.com/AppsGanin/rospanel/commit/f9f454585a6573f3f411d8ac70d22d5df23c36d5))
+* **deps:** update Go, x/net and go-jose for security fixes ([5b23fb6](https://github.com/AppsGanin/rospanel/commit/5b23fb669a27d02a939a7ef65af50c2484db6a35))
+* **nano:** require a final payment check and hide expired payment instructions ([b77b7fb](https://github.com/AppsGanin/rospanel/commit/b77b7fbbd97964f78a56ecdf2a981bb343476d6e))
+* **security:** exempt enabled nodes and authenticated sync addresses from automatic bans ([e6c1876](https://github.com/AppsGanin/rospanel/commit/e6c18765524fd58b3c381c1ee96d433fc6856a5e))
+
 ## [5.20.0](https://github.com/AppsGanin/rospanel/compare/v5.19.1...v5.20.0) (2026-11-27)
 
 
