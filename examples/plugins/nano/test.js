@@ -173,6 +173,8 @@ test("the pay page shows the amount, the address, a nano: link and a QR code", (
   assert.ok(r.body.includes(ME));
   assert.ok(r.body.includes("1.875"), "the amount in XNO");
   assert.ok(r.body.includes("data:image/svg+xml"), "the QR code");
+  assert.ok(r.body.includes('href="?i=' + id + '"'));
+  assert.ok(!r.body.includes('http-equiv="refresh"'));
   assert.ok(r.body.includes("Оплата в Nano"), "Russian for a Russian browser");
 });
 
@@ -188,4 +190,34 @@ test("the pay page of a paid invoice leads back", () => {
 test("an unknown invoice is a 404, and so is any other path", () => {
   assert.equal(plugin.call("onHttp", { method: "GET", path: "/pay", query: { i: "n0000000000000000" }, headers: {}, body: "", ip: "" }).status, 404);
   assert.equal(plugin.call("onHttp", { method: "GET", path: "/other", query: {}, headers: {}, body: "", ip: "" }).status, 404);
+});
+
+test("a failed final lookup can be retried immediately without losing a timely payment", () => {
+  const { id, inv } = create();
+  inv.created -= 41 * 60000;
+  inv.expires = inv.created + 30 * 60000;
+  plugin.kv.set("inv/" + id, inv);
+  mock.reset();
+  mock.http(NODE + "receivable", { status: 502, body: "bad gateway" });
+  assert.throws(() => plugin.call("payment.status", id));
+  assert.equal(plugin.kv.get("amt/" + inv.raw), id);
+
+  const hash = "5".repeat(64);
+  node({
+    receivable: { [hash]: { amount: inv.raw, source: OTHER } },
+    blocks: { [hash]: send(inv.raw, { local_timestamp: String(now() - 720) }) },
+  });
+  assert.equal(plugin.call("payment.status", id).status, "paid");
+});
+
+test("during grace the page offers a status check but no payment instructions", () => {
+  const { id, inv } = create();
+  inv.created -= 31 * 60000;
+  inv.expires = inv.created + 30 * 60000;
+  plugin.kv.set("inv/" + id, inv);
+  node({});
+  const r = plugin.call("onHttp", { method: "GET", path: "/pay", query: { i: id }, headers: {}, body: "", ip: "" });
+  assert.ok(r.body.includes('href="?i=' + id + '"'));
+  assert.ok(!r.body.includes(ME) && !r.body.includes("nano:") && !r.body.includes("data:image"));
+  assert.equal(plugin.call("payment.status", id).status, "pending");
 });

@@ -171,12 +171,17 @@ function refresh(id) {
   if (!inv) return null;
   if (inv.paid || inv.closed) return inv;
   const now = Date.now();
-  if (now - (inv.checked || 0) >= CHECK_EVERY_MS) {
+  // Closing requires a successful lookup after the grace period, even if a
+  // request just before the deadline found nothing or the last RPC failed.
+  const finalCheck = now > inv.expires + GRACE_MS;
+  if (!finalCheck && now - (inv.checked || 0) < CHECK_EVERY_MS) return inv;
+  if (check(id, inv)) return inv;
+  if (finalCheck) {
+    close(id, inv);
+  } else {
     inv.checked = now;
     panel.kv.set(invKey(id), inv);
-    if (check(id, inv)) return inv;
   }
-  if (now > inv.expires + GRACE_MS) close(id, inv);
   return inv;
 }
 
@@ -237,14 +242,13 @@ export const payment = {
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-function html(status, lang, title, body, refresh) {
+function html(status, lang, title, body) {
   return {
     status,
     headers: { "Content-Type": "text/html; charset=utf-8" },
     body:
       `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">` +
       `<meta name="viewport" content="width=device-width,initial-scale=1">` +
-      (refresh ? `<meta http-equiv="refresh" content="15">` : "") +
       `<title>${esc(title)}</title><style>` +
       `body{font:16px/1.5 system-ui,sans-serif;max-width:28rem;margin:2rem auto;padding:0 1rem;color:#111}` +
       `code{display:block;word-break:break-all;background:#f4f4f5;padding:.5rem;border-radius:6px;user-select:all}` +
@@ -261,10 +265,12 @@ export function onHttp(req) {
   if (req.method !== "GET" || req.path !== "/pay") return { status: 404, body: "not found" };
   const id = String(req.query.i || "");
   const inv = /^n[0-9a-f]{16}$/.test(id) ? refresh(id) : null;
-  if (!inv) return html(404, lang, t("title"), `<p>${esc(t("unknown"))}</p>`, false);
+  if (!inv) return html(404, lang, t("title"), `<p>${esc(t("unknown"))}</p>`);
   const back = /^https?:\/\//.test(inv.return_url) ? `<p><a class="btn" href="${esc(inv.return_url)}">${esc(t("back"))}</a></p>` : "";
-  if (inv.paid) return html(200, lang, t("title"), `<p>${esc(t("paid"))}</p>${back}`, false);
-  if (inv.closed) return html(200, lang, t("title"), `<p>${esc(t("expired"))}</p>${back}`, false);
+  if (inv.paid) return html(200, lang, t("title"), `<p>${esc(t("paid"))}</p>${back}`);
+  if (inv.closed) return html(200, lang, t("title"), `<p>${esc(t("expired"))}</p>${back}`);
+  const retry = `<p><a class="btn" href="?i=${id}">${esc(t("check"))}</a></p>`;
+  if (Date.now() >= inv.expires) return html(200, lang, t("title"), `<p>${esc(t("grace"))}</p>${retry}`);
   const amount = xno(inv.raw);
   const uri = `nano:${inv.account}?amount=${inv.raw}`;
   const until = new Date(inv.expires).toISOString().slice(0, 16).replace("T", " ") + " UTC";
@@ -277,8 +283,7 @@ export function onHttp(req) {
       `<p>${esc(t("amount"))}, XNO</p><code>${esc(amount)}</code>` +
       `<p>${esc(t("address"))}</p><code>${esc(inv.account)}</code>` +
       `<p><a class="btn" href="${esc(uri)}">${esc(t("open"))}</a></p>` +
-      `<p><small>${esc(t("waiting", { until }))}</small></p>`,
-    true,
+      `<p><small>${esc(t("waiting", { until }))}</small></p>${retry}`,
   );
 }
 

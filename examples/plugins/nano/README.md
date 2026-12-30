@@ -20,8 +20,8 @@ How a payment is found:
 
 - Every invoice gets its own amount: the price, rounded up to 0.000001 XNO, plus a random tag below that.
 - The pay page shows the amount, the address, a `nano:` link and a QR code. Any Nano wallet opens them.
-- `status`, which the panel polls and the open pay page calls, reads the account's receivable and received
-  transfers.
+- `status`, which the panel polls and the payer can check manually, reads the account's receivable and received
+  transfers. After expiry the page hides payment instructions, but the status check remains available.
 - A send block pays the invoice only if all of these hold:
   - its amount is exactly the invoice's;
   - it is confirmed;
