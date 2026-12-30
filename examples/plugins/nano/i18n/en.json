@@ -1,0 +1,14 @@
+{
+  "title": "Pay with Nano (XNO)",
+  "send": "Send exactly {amount} XNO to the address below. The amount identifies your order: send it in one transfer, without rounding.",
+  "address": "Address",
+  "amount": "Amount",
+  "open": "Open in a wallet",
+  "waiting": "Send payment before {until}. After paying, check the status.",
+  "check": "Check payment",
+  "grace": "This invoice has expired. Do not send funds. We are still checking for payments already sent.",
+  "paid": "Payment received. Thank you!",
+  "back": "Back",
+  "expired": "This invoice has expired. If you have already paid, contact support with the time of your transfer.",
+  "unknown": "No such invoice."
+}

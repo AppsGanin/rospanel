@@ -12,7 +12,7 @@ agreed when installing it. Plugins are in beta.
 |---|---|---|
 | React to events: sign-ups, payments, ending subscriptions, a server going down | `onEvent` | [new-users](../../examples/plugins/new-users), [notify-discord](../../examples/plugins/notify-discord) |
 | Do something on a schedule | `cron` | [users-csv](../../examples/plugins/users-csv) |
-| Add a payment method | `payment` | [lava](../../examples/plugins/lava) |
+| Add a payment method | `payment` | [lava](../../examples/plugins/lava), [nano](../../examples/plugins/nano) |
 | Take requests from the internet: a shop, a form, OAuth | `onHttp` | [shop-webhook](../../examples/plugins/shop-webhook) |
 | Show data on a user's card, buttons, dashboard widgets | `userFields`, `onAction`, `widget` | [email](../../examples/plugins/email) |
 | Blocks on the subscription page | `subBlocks` | [announcement](../../examples/plugins/announcement) |
