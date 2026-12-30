@@ -60,7 +60,8 @@ func cascadeFixture(t *testing.T) (*Manager, *model.Node) {
 	if err := m.store.UpdateNode(n.ID, store.NodeEdit{Name: n.Name, Host: n.Host, VLESS: &yes, Routing: &rc}); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.store.SetNodeSeenIP(n.ID, "198.51.100.9"); err != nil {
+	token := joinTestNode(t, m, n.ID)
+	if err := m.store.SetNodeSeenIP(n.ID, "198.51.100.9", token); err != nil {
 		t.Fatal(err)
 	}
 	n, _ = m.store.GetNode(n.ID)
@@ -282,13 +283,17 @@ func TestNodeEditCannotSwitchOffAnExitsBridge(t *testing.T) {
 func TestSeenIPKeepsOnePerFamily(t *testing.T) {
 	t.Parallel()
 	m, n := cascadeFixture(t)
-	m.NoteNodeSeenIP(n, "2001:db8::7")
+	token := joinTestNode(t, m, n.ID)
+	n, _ = m.GetNode(n.ID)
+	m.NoteNodeSeenIP(n, "198.51.100.9", token)
+	n, _ = m.GetNode(n.ID)
+	m.NoteNodeSeenIP(n, "2001:db8::7", token)
 	n, _ = m.store.GetNode(n.ID)
 	if n.SeenIP != "198.51.100.9 2001:db8::7" {
 		t.Fatalf("seen = %q", n.SeenIP)
 	}
 	// Reaching the panel over IPv4 again changes nothing.
-	m.NoteNodeSeenIP(n, "198.51.100.9")
+	m.NoteNodeSeenIP(n, "198.51.100.9", token)
 	n, _ = m.store.GetNode(n.ID)
 	if n.SeenIP != "198.51.100.9 2001:db8::7" {
 		t.Fatalf("seen after v4 again = %q", n.SeenIP)

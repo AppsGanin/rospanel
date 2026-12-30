@@ -48,6 +48,7 @@ func (m *Manager) CreateNode(name, host string) (*model.Node, error) {
 		return nil, invalidCode("err.nodeNameTaken", "нода с таким названием уже есть — имя должно быть уникальным")
 	}
 	if err == nil {
+		m.refreshTrustedNodes()
 		m.claimNodeMTProtoDomain(n)
 		// A node with a domain names itself on its REALITY lane; one with an address
 		// follows the panel's donor — and so does one whose lane shares its TCP-TLS
@@ -122,6 +123,9 @@ func (m *Manager) UpdateNode(id int64, e store.NodeEdit) error {
 			return invalidCode("err.nodeNameTaken", "нода с таким названием уже есть — имя должно быть уникальным")
 		}
 		return err
+	}
+	if prev == nil || prev.Host != e.Host {
+		m.refreshTrustedNodes()
 	}
 	// Its REALITY lane follows its own name; an empty list goes back to the panel's donor.
 	// A node serving REALITY on the TCP-TLS lane's port keeps its donor list instead:
@@ -580,6 +584,7 @@ func (m *Manager) SetNodeEnabled(id int64, enabled bool) error {
 		}
 		return err
 	}
+	m.refreshTrustedNodes()
 	// Resolve (on enable) or drop (on disable) this node's lane proxies in the
 	// background: a node enabled after boot was skipped by seedNodeProxies, so without
 	// this its lanes would egress direct until the next cadence tick (or forever when
@@ -607,6 +612,7 @@ func (m *Manager) DeleteNode(id int64) error {
 	if err := m.store.DeleteNode(id); err != nil {
 		return err
 	}
+	m.refreshTrustedNodes()
 	logbuf.ForgetNode(id)
 	// The cleanup below is the panel's own bookkeeping and the node's log is gone, so
 	// its failures name the node as "deleted_node", which keeps them in the panel's log.
@@ -636,7 +642,22 @@ func (m *Manager) DeleteNode(id int64) error {
 }
 
 // RegenJoinToken issues a fresh install token for an existing node.
-func (m *Manager) RegenJoinToken(id int64) (string, error) { return m.store.RegenJoinToken(id) }
+func (m *Manager) RegenJoinToken(id int64) (string, error) {
+	token, err := m.store.RegenJoinToken(id)
+	if err == nil {
+		m.refreshTrustedNodes()
+	}
+	return token, err
+}
+
+// ConsumeJoinToken drops the previous installation's sync addresses on rejoin.
+func (m *Manager) ConsumeJoinToken(raw string) (*model.Node, string, error) {
+	n, token, err := m.store.ConsumeJoinToken(raw)
+	if n != nil {
+		m.refreshTrustedNodes()
+	}
+	return n, token, err
+}
 
 // IssueJoinToken issues a fresh install token WITHOUT revoking the node's current
 // permanent token — for SSH re-provisioning, so a failed install can't down a live node.

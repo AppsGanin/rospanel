@@ -73,7 +73,7 @@ func (rt *Router) handleNodeJoin(w http.ResponseWriter, r *http.Request) {
 		rt.currentDecoy().ServeHTTP(w, r)
 		return
 	}
-	node, token, err := rt.mgr.Store().ConsumeJoinToken(req.JoinToken)
+	node, token, err := rt.mgr.ConsumeJoinToken(req.JoinToken)
 	if err != nil || node == nil {
 		// Unknown/expired token — or a transient store error (a JSON 500 here would
 		// fingerprint the endpoint to a prober who already knows the segment). Either
@@ -121,7 +121,7 @@ func (rt *Router) handleNodeSync(w http.ResponseWriter, r *http.Request) {
 	// that lands between the hash check and the park below still fires the select
 	// (the change closes this exact channel) — no lost wakeup.
 	wake := rt.mgr.NodeWakeChan(node.ID)
-	rt.mgr.NoteNodeSeenIP(node, clientIP(r))
+	rt.mgr.NoteNodeSeenIP(node, clientIP(r), token)
 
 	resp, err := rt.mgr.IngestNodeSync(node, req)
 	if err != nil {

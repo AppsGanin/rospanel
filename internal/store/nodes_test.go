@@ -274,3 +274,18 @@ func TestNodeServesNaivePersists(t *testing.T) {
 		}
 	}
 }
+
+func TestTrustedNodeIPsIgnoreLegacyRevokedSource(t *testing.T) {
+	t.Parallel()
+	st := openNodeStore(t)
+	n, err := st.CreateNode("old", "node.example.com", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.db.Exec(`UPDATE nodes SET seen_ip = '192.0.2.1', token_hash = '' WHERE id = ?`, n.ID); err != nil {
+		t.Fatal(err)
+	}
+	if ips, err := st.TrustedNodeIPs(); err != nil || len(ips) != 0 {
+		t.Fatalf("revoked source: %v, %v", ips, err)
+	}
+}

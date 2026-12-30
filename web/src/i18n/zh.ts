@@ -3359,6 +3359,7 @@ const zh: Dict = {
     probeBlock: "在防火墙屏蔽扫描者",
     probeBlockHint: "同时通过 nftables 丢弃被标记扫描者 IP 的流量（仅限 Linux）。",
     trusted: "受信任地址",
+    trustedNodes: "自动信任的已启用节点 IP",
     trustedHint: "面板绝不会自行屏蔽它们：无论是猜测 SOCKS/HTTP 密码、扫描，还是来源策略。可填 IP 地址或网段。",
     watchdog: "Xray 看门狗",
     watchdogHint: "重启卡死的 Xray（进程存活但无响应），并设有冷却时间以防止反复重启。节点上同样生效。",

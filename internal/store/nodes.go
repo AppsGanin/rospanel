@@ -354,7 +354,7 @@ func (s *Store) ConsumeJoinToken(raw string) (*model.Node, string, error) {
 	// between) affects zero rows and is treated as "not consumed" — no double-mint and
 	// no clobbering a freshly-regenerated token.
 	res, err := s.db.Exec(
-		`UPDATE nodes SET token_hash = ?, join_token_hash = '', join_expires_at = 0
+		`UPDATE nodes SET token_hash = ?, join_token_hash = '', join_expires_at = 0, seen_ip = ''
 			WHERE id = ? AND join_token_hash = ? AND join_token_hash != ''`,
 		permHash, id, hash,
 	)
@@ -401,7 +401,7 @@ func (s *Store) issueJoinToken(id int64, revoke bool) (string, error) {
 	q := `UPDATE nodes SET join_token_hash = ?, join_expires_at = ? WHERE id = ?`
 	if revoke {
 		q = `UPDATE nodes SET join_token_hash = ?, join_expires_at = ?, token_hash = '',
-			config_hash = '', last_seen = 0 WHERE id = ?`
+			config_hash = '', last_seen = 0, seen_ip = '' WHERE id = ?`
 	}
 	res, err := s.db.Exec(q, joinHash, exp, id)
 	if err != nil {
@@ -769,7 +769,13 @@ func (s *Store) SetNodeAnyTLSEnabled(id int64, enabled bool) error {
 }
 
 // SetNodeSeenIP records the address a node reached the panel from, when it changed.
-func (s *Store) SetNodeSeenIP(id int64, ip string) error {
-	_, err := s.db.Exec(`UPDATE nodes SET seen_ip = ? WHERE id = ? AND seen_ip != ?`, ip, id, ip)
+// Recheck the token in the write: a sync can outlive a revocation or reinstall.
+func (s *Store) SetNodeSeenIP(id int64, ip, token string) error {
+	hash, err := s.tokenHash(strings.TrimSpace(token))
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(`UPDATE nodes SET seen_ip = ?
+		WHERE id = ? AND enabled = 1 AND deleted_at = 0 AND token_hash = ? AND seen_ip != ?`, ip, id, hash, ip)
 	return err
 }

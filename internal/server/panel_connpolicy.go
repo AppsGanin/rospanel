@@ -67,7 +67,7 @@ func (rt *Router) unblockIP(w http.ResponseWriter, r *http.Request) {
 
 // getTrustedNets returns the networks no automatic ban may touch.
 func (rt *Router) getTrustedNets(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"nets": rt.mgr.TrustedNets()})
+	writeJSON(w, http.StatusOK, map[string]any{"nets": rt.mgr.TrustedNets(), "node_ips": rt.mgr.TrustedNodeIPs()})
 }
 
 // saveTrustedNets replaces the list, lifting any automatic ban already inside it.

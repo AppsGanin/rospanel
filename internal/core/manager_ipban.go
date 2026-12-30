@@ -65,12 +65,12 @@ func (m *Manager) banChecker(adminIP string) banCheck {
 		case sessions[addr]:
 			return netip.Addr{}, invalidCode("err.banAdmin",
 				"{{ip}} — адрес, с которого вошёл администратор панели", args)
-		case m.Trusted(addr.String()):
-			return netip.Addr{}, invalidCode("err.banTrusted",
-				"{{ip}} входит в доверенные сети — уберите его оттуда, чтобы забанить", args)
 		case servers[addr]:
 			return netip.Addr{}, invalidCode("err.banServer",
 				"{{ip}} — адрес одного из серверов панели", args)
+		case m.Trusted(addr.String()):
+			return netip.Addr{}, invalidCode("err.banTrusted",
+				"{{ip}} входит в доверенные сети — уберите его оттуда, чтобы забанить", args)
 		}
 		return addr, nil
 	}

@@ -77,6 +77,11 @@ func TestNodeJoinAndSync(t *testing.T) {
 		t.Fatalf("join response = %+v", jr)
 	}
 
+	postJSON(t, h, base+"/sync", "invalid-token", nodeapi.SyncRequest{})
+	if ips := mgr.TrustedNodeIPs(); len(ips) != 0 {
+		t.Fatalf("unauthenticated sync trusted %v", ips)
+	}
+
 	// First sync: the node has nothing applied (config_hash ""), so it must get a
 	// change immediately (no long-poll hold).
 	rec = postJSON(t, h, base+"/sync", jr.Token, nodeapi.SyncRequest{ConfigHash: ""})
@@ -97,6 +102,9 @@ func TestNodeJoinAndSync(t *testing.T) {
 	// A second sync reporting the just-applied hash gets no change... but that would
 	// block for the hold. Instead verify idempotency of status: last_seen advanced.
 	updated, _ := st.GetNode(node.ID)
+	if updated.SeenIP == "" || !mgr.Trusted(updated.SeenIP) {
+		t.Fatalf("authenticated node address %q is not trusted", updated.SeenIP)
+	}
 	if updated.LastSeen == 0 {
 		t.Fatal("sync did not record last_seen")
 	}

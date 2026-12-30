@@ -158,6 +158,7 @@ export function GeneralSettings() {
   const [policySaved, setPolicySaved] = useState<ConnPolicy>(EMPTY_POLICY);
   // Trusted networks ride the Save bar like the policy: an address list is typed, and
   // half of one should not be in force.
+  const [nodeIPs, setNodeIPs] = useState<string[]>([]);
   const [trusted, setTrusted] = useState<string[]>([]);
   const [trustedSaved, setTrustedSaved] = useState<string[]>([]);
   const [savedStatus, setSavedStatus] = useState<StatusPageSettings>(EMPTY_STATUS);
@@ -215,7 +216,8 @@ export function GeneralSettings() {
           .catch(() => {}),
       canSecView &&
         getTrustedNets()
-          .then(({ nets }) => {
+          .then(({ nets, node_ips }) => {
+            setNodeIPs(node_ips);
             setTrusted(nets);
             setTrustedSaved(nets);
           })
@@ -303,7 +305,8 @@ export function GeneralSettings() {
         if (trustedDirty) {
           await saveTrustedNets(trusted);
           // Shown back as the server stored them: "198.51.100.7/24" is 198.51.100.0/24.
-          const { nets } = await getTrustedNets();
+          const { nets, node_ips } = await getTrustedNets();
+          setNodeIPs(node_ips);
           setTrusted(nets);
           setTrustedSaved(nets);
         }
@@ -556,7 +559,14 @@ export function GeneralSettings() {
           />
         )}
         <SettingRow label={t("general.trusted")} hint={t("general.trustedHint")}>
-          <TagsInput value={trusted} onChange={setTrusted} placeholder="203.0.113.10" />
+          <div className="min-w-0">
+            <TagsInput value={trusted} onChange={setTrusted} placeholder="203.0.113.10" />
+            {nodeIPs.length > 0 && (
+              <div className="mt-2 text-xs break-all">
+                {t("general.trustedNodes")} · <span className="font-mono">{nodeIPs.join(", ")}</span>
+              </div>
+            )}
+          </div>
         </SettingRow>
         </ReadOnly>
         )}

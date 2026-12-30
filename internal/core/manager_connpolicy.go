@@ -239,6 +239,7 @@ func (m *Manager) PurgePolicyBlocks() {
 // firewall: the kernel forgets everything on restart, and the panel's own record is
 // what says who should still be out.
 func (m *Manager) ApplyPolicyBlocksAtBoot() {
+	m.refreshTrustedNodes()
 	p := m.ConnPolicy()
 	if !p.Enforce || !p.Active() {
 		_ = m.policyBlock.Clear()

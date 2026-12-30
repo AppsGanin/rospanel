@@ -235,7 +235,10 @@ func (m *Manager) cascadeOpts(opts *xray.Options, server int64, master *model.Se
 // NoteNodeSeenIP records the address a node reached the panel from, one per family
 // ("v4 v6"): a node that reaches it over both does not flip the record — and with it
 // its exits' configs — on every sync. A change moves the cascade exits that let it in.
-func (m *Manager) NoteNodeSeenIP(n *model.Node, ip string) {
+func (m *Manager) NoteNodeSeenIP(n *model.Node, ip, token string) {
+	if !n.Enabled {
+		return
+	}
 	a, err := netip.ParseAddr(ip)
 	if err != nil || a.IsLoopback() {
 		return
@@ -258,10 +261,11 @@ func (m *Manager) NoteNodeSeenIP(n *model.Node, ip string) {
 	if next == n.SeenIP {
 		return
 	}
-	if err := m.store.SetNodeSeenIP(n.ID, next); err != nil {
+	if err := m.store.SetNodeSeenIP(n.ID, next, token); err != nil {
 		logErr("nodes: seen address", "node", n.ID, "err", err)
 		return
 	}
+	m.refreshTrustedNodes()
 	if m.anyCascade() {
 		m.cascadeMoved()
 	}

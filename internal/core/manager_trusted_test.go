@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/AppsGanin/rospanel/internal/model"
+	"github.com/AppsGanin/rospanel/internal/store"
 )
 
 // A trusted network is one the three automatic bans leave alone. Each of them is
@@ -131,5 +132,153 @@ func TestTrustedNetsAreSavedNormalizedAndBadListsAreRefused(t *testing.T) {
 	}
 	if m.Trusted("203.0.113.2") {
 		t.Error("an address from the refused list is trusted")
+	}
+}
+
+func TestTrustedNodeLifecycle(t *testing.T) {
+	t.Parallel()
+	m := nodeTestManager(t)
+	const ip = "198.51.100.9"
+	p := model.ConnPolicy{Mode: model.ConnPolicyBlock, Countries: []string{"NL"}, Enforce: true}
+	m.applyPolicyVerdict(0, ip, p.Decide("NL", 0, ""), p)
+	if got, err := m.BlockedIPs(10); err != nil || len(got) != 1 {
+		t.Fatalf("before creation: %v %v", got, err)
+	}
+	n, err := m.CreateNode("test", ip)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !m.Trusted(ip) || m.Trusted("198.51.100.10") {
+		t.Fatal("expected only the node host to be trusted")
+	}
+	if got, err := m.BlockedIPs(10); err != nil || len(got) != 0 {
+		t.Fatalf("after creation: %v %v", got, err)
+	}
+	if err := m.SaveTrustedNets([]string{"203.0.113.1"}); err != nil {
+		t.Fatal(err)
+	}
+	if !m.Trusted(ip) {
+		t.Fatal("saving manual entries lost the node")
+	}
+	if err := m.UpdateNode(n.ID, store.NodeEdit{Name: n.Name, Host: "2001:db8::1"}); err != nil {
+		t.Fatal(err)
+	}
+	if m.Trusted(ip) || !m.Trusted("2001:db8::1") {
+		t.Fatal("trust did not follow host change")
+	}
+	for _, enabled := range []bool{false, true} {
+		if err := m.SetNodeEnabled(n.ID, enabled); err != nil {
+			t.Fatal(err)
+		}
+		if m.Trusted("2001:db8::1") != enabled {
+			t.Fatalf("enabled=%v", enabled)
+		}
+	}
+	if err := m.DeleteNode(n.ID); err != nil {
+		t.Fatal(err)
+	}
+	if m.Trusted("2001:db8::1") || !m.Trusted("203.0.113.1") {
+		t.Fatal("wrong trust after deletion")
+	}
+}
+
+func TestTrustedNodesAtBoot(t *testing.T) {
+	t.Parallel()
+	m := nodeTestManager(t)
+	for name, host := range map[string]string{"a": "192.0.2.1", "b": "::ffff:192.0.2.1", "c": "node.example.com"} {
+		if _, err := m.store.CreateNode(name, host, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m.ApplyPolicyBlocksAtBoot()
+	if got := m.TrustedNodeIPs(); len(got) != 1 || got[0] != "192.0.2.1" || !m.Trusted(got[0]) {
+		t.Fatalf("trusted nodes: %v", got)
+	}
+	if len(m.TrustedNets()) != 0 {
+		t.Fatal("node leaked into editable list")
+	}
+}
+
+func joinTestNode(t *testing.T, m *Manager, id int64) string {
+	t.Helper()
+	join, err := m.IssueJoinToken(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, token, err := m.ConsumeJoinToken(join)
+	if err != nil || n == nil {
+		t.Fatalf("join: %v", err)
+	}
+	return token
+}
+
+func TestTrustedNodeSyncAddresses(t *testing.T) {
+	t.Parallel()
+	m := nodeTestManager(t)
+	n, err := m.CreateNode("domain", "node.example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	token := joinTestNode(t, m, n.ID)
+	syncFrom := func(ip string) {
+		t.Helper()
+		node, err := m.GetNode(n.ID)
+		if err != nil || node == nil {
+			t.Fatalf("get node: %v", err)
+		}
+		m.NoteNodeSeenIP(node, ip, token)
+	}
+	syncFrom("127.0.0.1")
+	syncFrom("invalid")
+	if got := m.TrustedNodeIPs(); len(got) != 0 {
+		t.Fatalf("unexpected trust before sync: %v", got)
+	}
+	const first, next, v6 = "198.51.100.8", "198.51.100.9", "2001:db8::7"
+	syncFrom(first)
+	if !m.Trusted(first) {
+		t.Fatal("domain node source not trusted")
+	}
+	syncFrom(v6)
+	syncFrom("::ffff:" + next)
+	if m.Trusted(first) || !m.Trusted(next) || !m.Trusted(v6) {
+		t.Fatalf("expected latest address per family: %v", m.TrustedNodeIPs())
+	}
+	restarted := &Manager{store: m.store}
+	restarted.ApplyPolicyBlocksAtBoot()
+	if !restarted.Trusted(next) || !restarted.Trusted(v6) {
+		t.Fatal("sync addresses lost on restart")
+	}
+	if err := m.SetNodeEnabled(n.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	syncFrom(first)
+	if len(m.TrustedNodeIPs()) != 0 {
+		t.Fatal("disabled node still trusted")
+	}
+	if err := m.SetNodeEnabled(n.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if m.Trusted(first) || !m.Trusted(next) {
+		t.Fatal("disabled sync replaced the last active address")
+	}
+	stale, err := m.GetNode(n.ID)
+	if err != nil || stale == nil {
+		t.Fatalf("get node: %v", err)
+	}
+	if _, err := m.RegenJoinToken(n.ID); err != nil {
+		t.Fatal(err)
+	}
+	m.NoteNodeSeenIP(stale, first, token)
+	if ips := m.TrustedNodeIPs(); len(ips) != 0 {
+		t.Fatalf("revoked installation retained trust: %v", ips)
+	}
+	token = joinTestNode(t, m, n.ID)
+	syncFrom(next)
+	if !m.Trusted(next) {
+		t.Fatal("new installation not trusted")
+	}
+	joinTestNode(t, m, n.ID)
+	if m.Trusted(next) {
+		t.Fatal("rejoin retained previous installation address")
 	}
 }

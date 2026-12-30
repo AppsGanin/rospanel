@@ -3365,6 +3365,7 @@ const en: Dict = {
     probeBlock: "Block scanners at the firewall",
     probeBlockHint: "Also drops a flagged scanner's IP via nftables (Linux only).",
     trusted: "Trusted addresses",
+    trustedNodes: "Automatically trusted IPs of enabled nodes",
     trustedHint: "The panel never blocks them on its own: not for guessing the SOCKS/HTTP password, not for scanning, not under the source policy. An IP address or a network.",
     watchdog: "Xray watchdog",
     watchdogHint: "Restarts a wedged Xray — alive but not answering — with a cooldown against restart storms. Runs on nodes too.",
