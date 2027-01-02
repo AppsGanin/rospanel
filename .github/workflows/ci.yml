@@ -150,7 +150,7 @@ jobs:
         with:
           name: web-dist
           path: web/dist
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         with:
           version: v2.12.2
           only-new-issues: ${{ github.event_name == 'pull_request' }}
